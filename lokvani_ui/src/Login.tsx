@@ -1,0 +1,132 @@
+import { useState, type FormEvent } from "react";
+
+const GREETINGS = [
+  { lang: "hi", label: "हिन्दी", text: "आपकी भाषा में मदद" },
+  { lang: "ta", label: "தமிழ்", text: "உங்கள் மொழியில் உதவி" },
+  { lang: "bn", label: "বাংলা", text: "আপনার ভাষায় সাহায্য" },
+];
+
+export default function Login({ onLogin }: { onLogin: (name: string) => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      return setError("Please enter your email address.");
+    }
+    if (password.length < 6) {
+      return setError("Use at least 6 characters for the password.");
+    }
+    setError("");
+    onLogin(trimmedEmail.split("@")[0]); // demo only: nothing is checked or stored
+  }
+
+  return (
+    <div className="login-page">
+      <section className="brand-panel" aria-label="About LokVani">
+        <div className="brand-glow" aria-hidden="true" />
+        <div className="brand-content">
+          <div className="brand-mark-row">
+            <span className="brand-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3a9 9 0 0 1 9 9c0 4.2-2.9 7.8-6.9 8.7L9 21l.9-3.6A9 9 0 0 1 12 3Z" />
+                <path d="M8.5 11.5h7" />
+                <path d="M8.5 14.5h4.5" />
+              </svg>
+            </span>
+            <span className="brand-pill">Civic Guidance Assistant</span>
+          </div>
+
+          <h1 className="brand-title">LokVani</h1>
+          <p className="brand-subtitle">
+            Public services, in your language. Step-by-step help for certificates,
+            applications, and everyday civic tasks.
+          </p>
+
+          <ul className="greeting-list" aria-label="Supported languages">
+            {GREETINGS.map((g) => (
+              <li key={g.lang} className="greeting-card" lang={g.lang}>
+                <span className="greeting-label">{g.label}</span>
+                <span className="greeting-text">{g.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="auth-panel">
+        <form className="auth-card" onSubmit={submit} noValidate>
+          <div className="auth-header">
+            <h2>Sign in</h2>
+            <p>Access your LokVani workspace to ask questions and review steps.</p>
+          </div>
+
+          <div className="field">
+            <label htmlFor="login-email">Email</label>
+            <input
+              id="login-email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="name@example.com"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (error) setError("");
+              }}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="login-password">Password</label>
+            <div className="password-wrap">
+              <input
+                id="login-password"
+                type={showPassword ? "text" : "password"}
+                required
+                autoComplete="current-password"
+                placeholder="At least 6 characters"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (error) setError("");
+                }}
+              />
+              <button
+                type="button"
+                className="ghost-toggle"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <p className="error-banner" role="alert">
+              {error}
+            </p>
+          )}
+
+          <button type="submit" className="btn-primary btn-full">
+            <span>Sign in</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="m13 6 6 6-6 6" />
+            </svg>
+          </button>
+
+          <p className="demo-note">
+            <span className="dot" aria-hidden="true" />
+            Demo sign-in. Don’t use a real password.
+          </p>
+        </form>
+      </section>
+    </div>
+  );
+}
