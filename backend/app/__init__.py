@@ -1,0 +1,1 @@
+"""LokVani backend application package."""
