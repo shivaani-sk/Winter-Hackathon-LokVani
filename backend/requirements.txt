@@ -10,6 +10,9 @@ python-multipart>=0.0.18
 # Async HTTP client for external AI / Sarvam API calls
 httpx>=0.28.0
 
+# Time zones for the Google Translate daily limit
+tzdata
+
 # Document reading (images and scans also need the Tesseract program)
 pillow
 pypdfium2

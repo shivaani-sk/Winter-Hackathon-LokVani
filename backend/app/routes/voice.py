@@ -1,48 +1,45 @@
-"""Voice endpoint for LokVani speech-to-speech assistant."""
+# backend/app/routes/voice.py  (Person 2)
+from fastapi import APIRouter, Depends, File, Form, UploadFile
 
-from fastapi import APIRouter, File, Form, UploadFile
+from app.config import settings
+from app.errors import AppError
+from app.schemas import VoiceResponse, check_language
+from app.services import assistant, sarvam
+from app.services.document_ai import mask_sensitive
+from app.services.ratelimit import limit
 
-from app.core.config import get_settings
-from app.routes.chat import answer
-from app.schemas.voice import VoiceResponse
-from app.services.sarvam import SarvamAdapter
-from app.services.speech_to_text import SpeechToTextService
-from app.services.text_to_speech import TextToSpeechService
-from app.services.translation import TranslationService
-
-router = APIRouter(prefix="/api/v1/assistant", tags=["Assistant"])
+router = APIRouter()
 
 
-@router.post("/voice", response_model=VoiceResponse)
-async def assistant_voice(
-    audio: UploadFile = File(..., description="Uploaded user voice recording."),
-    language: str = Form(default="auto", description="Preferred language code or 'auto'."),
-    session_id: str | None = Form(default=None, description="Optional client session ID."),
-) -> VoiceResponse:
-    """Transcribe user audio, generate AI guidance, and return synthesized voice reply."""
-    settings = get_settings()
-    sarvam = SarvamAdapter(settings)
-    stt_service = SpeechToTextService(sarvam, max_size_bytes=settings.max_audio_size_bytes)
-    tts_service = TextToSpeechService(sarvam)
-    translator = TranslationService(sarvam)
+@router.post("/assistant/voice", response_model=VoiceResponse, dependencies=[Depends(limit)])
+async def voice(
+    audio: UploadFile = File(...),
+    language: str = Form("en"),
+    session_id: str = Form("anonymous", max_length=100),
+):
+    language = check_language(language)
+    content_type = (audio.content_type or "").split(";")[0].strip().lower()
+    if not (content_type.startswith("audio/") or content_type == "video/webm"):
+        raise AppError("invalid_audio", "Upload an audio file.", 415)
+    data = await audio.read(settings.max_audio_bytes + 1)
+    if not data:
+        raise AppError("invalid_audio", "The audio file is empty.", 422)
+    if len(data) > settings.max_audio_bytes:
+        raise AppError("audio_too_large", "Audio must be under 5 MB.", 413)
 
-    audio_bytes = await audio.read()
-    transcript, detected_language = await stt_service.transcribe(
-        audio_bytes=audio_bytes,
-        filename=audio.filename or "",
-        language=language.strip().lower() or "auto",
-    )
+    mock = not settings.sarvam_api_key and settings.allow_mock
+    transcript = "I need an income certificate" if mock else await sarvam.transcribe(
+        data, audio.filename or "recording.webm", content_type, language)
 
-    fields = await answer(transcript, detected_language, settings, translator)
-    audio_base64, audio_format = await tts_service.synthesize_base64(
-        text=fields["response"],
-        language=detected_language,
-    )
-
-    return VoiceResponse(
-        **fields,
-        transcript=transcript,
-        audio_base64=audio_base64,
-        audio_format=audio_format,
-        session_id=session_id,
-    )
+    result = await assistant.answer(transcript, language)
+    result.update(transcript=mask_sensitive(transcript),
+                  audio_base64=None, audio_mime_type=None)
+    if mock:
+        result["notices"] = ["mock_response"]
+        return result
+    try:  # if speech fails, the user still gets the text answer
+        result["audio_base64"] = await sarvam.speak(result["response"], language)
+        result["audio_mime_type"] = "audio/mpeg"
+    except AppError as exc:
+        result["notices"].append("audio_unavailable:" + exc.code)
+    return result

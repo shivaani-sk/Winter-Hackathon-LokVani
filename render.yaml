@@ -1,6 +1,6 @@
 # Two services on Render: the backend (Docker, so Tesseract can be installed)
 # and the website. If Render gives either one a different address, update
-# VITE_API_BASE_URL and CORS_ORIGINS below to match.
+# VITE_API_BASE_URL and FRONTEND_ORIGINS below to match.
 services:
   - type: web
     name: lokvani-cipher-api
@@ -10,13 +10,12 @@ services:
     rootDir: backend
     healthCheckPath: /health
     envVars:
-      - key: ENVIRONMENT
-        value: production
-      - key: AI_MODE
-        value: mock
-      - key: SARVAM_MODE
-        value: mock
-      - key: CORS_ORIGINS
+      # Enter this one in the Render dashboard. Never write a key in this file.
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: ALLOW_MOCK
+        value: "true"
+      - key: FRONTEND_ORIGINS
         value: https://lokvani-cipher.onrender.com
 
   - type: web

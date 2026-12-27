@@ -17,3 +17,6 @@ dist-extension/
 
 # macOS
 .DS_Store
+
+# Google Translate counter
+usage.json

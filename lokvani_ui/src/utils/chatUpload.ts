@@ -109,6 +109,7 @@ export async function extractAndRewriteDocument(
         message: prompt,
         language,
         session_id: sessionId,
+        task: "explain_document",
       });
 
       return {

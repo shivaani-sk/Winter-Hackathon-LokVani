@@ -1,98 +1,72 @@
-"""FastAPI application factory, middleware, exception handlers, and health route."""
+# backend/app/main.py  (Person 2)
+import logging
 
 from fastapi import FastAPI, Request
-from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
 
-from app.core.config import get_settings
-from app.core.exceptions import LokVaniError
-from app.core.logging import configure_logging, get_logger
+from app.config import LANGUAGES, settings
+from app.errors import AppError
 from app.routes import chat, documents, services, voice
+from app.services import quota, sarvam, translator
 
-logger = get_logger(__name__)
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("lokvani")
 
-
-def create_app() -> FastAPI:
-    """Create and configure the FastAPI application."""
-    settings = get_settings()
-    configure_logging(settings.log_level)
-
-    app = FastAPI(
-        title=settings.app_name,
-        version=settings.app_version,
-        description="LokVani multilingual public-service assistant backend (Team Cipher).",
-    )
-
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins_list,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
-
-    @app.exception_handler(LokVaniError)
-    async def lokvani_error_handler(_request: Request, exc: LokVaniError) -> JSONResponse:
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={
-                "error": {
-                    "code": exc.code,
-                    "message": exc.message,
-                    "details": exc.details,
-                }
-            },
-        )
-
-    @app.exception_handler(RequestValidationError)
-    async def validation_error_handler(
-        _request: Request, exc: RequestValidationError
-    ) -> JSONResponse:
-        return JSONResponse(
-            status_code=422,
-            content={
-                "error": {
-                    "code": "VALIDATION_ERROR",
-                    "message": "Invalid request parameters.",
-                    "details": {"errors": jsonable_encoder(exc.errors())},
-                }
-            },
-        )
-
-    @app.exception_handler(Exception)
-    async def unhandled_error_handler(_request: Request, exc: Exception) -> JSONResponse:
-        logger.exception("Unhandled server error: %s", type(exc).__name__)
-        return JSONResponse(
-            status_code=500,
-            content={
-                "error": {
-                    "code": "INTERNAL_SERVER_ERROR",
-                    "message": "An unexpected internal error occurred.",
-                    "details": {},
-                }
-            },
-        )
-
-    @app.get("/api/v1/health", tags=["Health"])
-    @app.get("/health", tags=["Health"])
-    async def health_check() -> dict[str, str]:
-        """Health check endpoint for Render and monitoring."""
-        current_settings = get_settings()
-        return {
-            "status": "ok",
-            "service": "lokvani-backend",
-            "version": current_settings.app_version,
-            "mode": current_settings.ai_mode,
-        }
-
-    app.include_router(chat.router)
-    app.include_router(voice.router)
-    app.include_router(services.router)
-    app.include_router(documents.router)
-
-    return app
+app = FastAPI(title="LokVani API", version="1.0.0")
 
 
-app = create_app()
+@app.middleware("http")
+async def catch_unexpected(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception:
+        log.exception("unhandled error on %s", request.url.path)
+        return JSONResponse(AppError("internal_error", "Something went wrong.", 500, True).body(), 500)
+
+
+# Added after the middleware above so that error replies also carry CORS headers.
+app.add_middleware(CORSMiddleware, allow_origins=settings.frontend_origins,
+                   allow_methods=["GET", "POST"], allow_headers=["*"])
+
+
+@app.exception_handler(AppError)
+async def on_app_error(_: Request, exc: AppError):
+    return JSONResponse(exc.body(), exc.status)
+
+
+@app.exception_handler(RequestValidationError)
+async def on_validation_error(_: Request, exc: RequestValidationError):
+    fields = ", ".join(sorted({str(e["loc"][-1]) for e in exc.errors()}))
+    return JSONResponse(AppError("invalid_request", f"Check these fields: {fields}", 422).body(), 422)
+
+
+@app.exception_handler(HTTPException)
+async def on_http_error(_: Request, exc: HTTPException):
+    return JSONResponse(AppError("http_error", str(exc.detail), exc.status_code).body(), exc.status_code)
+
+
+def _state(key: str, breaker) -> str:
+    if not key:
+        return "not_configured"
+    return "limit_reached" if breaker.is_open else "configured"
+
+
+@app.get("/")
+@app.get("/health")
+@app.get("/api/v1/health")
+async def health():
+    return {
+        "success": True, "status": "ok", "languages": list(LANGUAGES),
+        "translation": _state(settings.google_api_key, translator.breaker),
+        "ai_voice": _state(settings.sarvam_api_key, sarvam.breaker),
+        "translation_characters": quota.usage(),
+    }
+
+
+app.include_router(chat.router, prefix="/api/v1")
+app.include_router(voice.router, prefix="/api/v1")
+app.include_router(services.router)
+app.include_router(documents.router)
