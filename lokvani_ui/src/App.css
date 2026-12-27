@@ -2373,8 +2373,53 @@
   }
 
   .settings-popover {
+    top: calc(100% + 0.5rem);
+    bottom: auto;
     left: auto;
     right: 0;
     min-width: 14rem;
+  }
+
+  .sidebar {
+    position: relative;
+    z-index: 30;
+    overflow: visible;
+  }
+}
+
+/* Phones: keep the top bar and header inside the screen */
+@media (max-width: 560px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar,
+  .chat-header {
+    flex-wrap: wrap;
+  }
+
+  .sidebar-footer {
+    display: flex;
+    width: 100%;
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+
+  .settings-popover {
+    left: 0;
+    right: auto;
+  }
+
+  .talk-list {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .chat-header-title {
+    flex: 1 1 100%;
+  }
+
+  .chat-header-actions {
+    flex-wrap: wrap;
   }
 }
