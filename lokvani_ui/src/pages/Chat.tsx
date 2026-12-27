@@ -222,7 +222,6 @@ export default function Chat({
       const result = await extractAndRewriteDocument(file, {
         language,
         sessionId: id,
-        applicantName: user,
       });
       add(id, {
         from: "lokvani",
@@ -505,7 +504,6 @@ export default function Chat({
         language={language}
         services={services}
         servicesLoaded={servicesLoaded}
-        defaultApplicantName={user}
       />
 
       {widgetOpen && (
