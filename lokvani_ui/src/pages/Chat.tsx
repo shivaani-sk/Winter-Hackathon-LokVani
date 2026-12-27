@@ -43,19 +43,29 @@ interface Talk {
   messages: ChatMessage[];
 }
 
-const LANGUAGES: { code: LanguageCode; label: string }[] = [
-  { code: "en", label: "English" },
-  { code: "ta", label: "தமிழ்" },
-  { code: "hi", label: "हिन्दी" },
-  { code: "bn", label: "বাংলা" },
+const STARTER_PROMPTS: TextKey[] = [
+  "prompt_need",
+  "prompt_documents",
+  "prompt_apply",
+  "prompt_status",
 ];
 
-const STARTER_PROMPTS = [
-  "I need an income certificate",
-  "What documents do I need for an income certificate?",
-  "How do I apply at an e-Sevai centre?",
-  "How can I check my application status?",
-];
+const emptyContainer = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.06, delayChildren: 0.04 },
+  },
+};
+
+const emptyItem = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.34, ease: [0.22, 1, 0.36, 1] as const },
+  },
+};
 
 function createSessionId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -191,7 +201,7 @@ export default function Chat({
       return;
     }
 
-    const content = buildSpeechContent(msg.text, msg.guidance);
+    const content = buildSpeechContent(language, msg.text, msg.guidance);
     setSpeechError(null);
     const started = speakText(content, language, {
       onStart: () => setSpeakingIndex(index),
@@ -293,10 +303,11 @@ export default function Chat({
     setVoiceError("");
     add(id, {
       from: "you",
-      text: "Uploaded a document to read and rewrite in my selected language.",
+      text: "",
+      textKey: "you_uploaded",
       fileName: file.name,
     });
-    setBusyLabel("Reading document…");
+    setBusyLabel("reading_document");
     setBusy(true);
 
     try {
@@ -306,14 +317,7 @@ export default function Chat({
       });
       add(id, {
         from: "lokvani",
-        text: result.text,
-        intent: result.intent,
-        guidance: result.guidance,
-        sources: result.sources,
-        verified: result.verified,
-        extractedText: result.extractedText,
-        documentType: result.documentType,
-        isError: result.isError,
+        ...result,
       });
     } finally {
       setBusy(false);
@@ -324,8 +328,8 @@ export default function Chat({
     if (busy) return;
     const id = activeTalk.id;
     setVoiceError("");
-    add(id, { from: "you", text: "Sent a voice question", isVoice: true });
-    setBusyLabel("Listening & replying…");
+    add(id, { from: "you", text: "", textKey: "you_voice", isVoice: true });
+    setBusyLabel("listening");
     setBusy(true);
     try {
       const data = await sendVoiceMessage(audio, language, id);
@@ -335,12 +339,14 @@ export default function Chat({
         (data.audio_base64
           ? `data:audio/wav;base64,${data.audio_base64}`
           : undefined);
-      const replyText = data.transcript
-        ? `Heard: “${data.transcript}”\n\n${data.response ?? ""}`.trim()
-        : data.response || "Voice response received.";
+      const replyText = [data.transcript && `“${data.transcript}”`, data.response]
+        .filter(Boolean)
+        .join("\n\n");
       add(id, {
         from: "lokvani",
         text: replyText,
+        textKey: replyText ? undefined : "voice_received",
+        fromDataset: true,
         intent: data.intent,
         guidance: data.guidance,
         sources: Array.isArray(data.sources) ? data.sources : [],
@@ -350,10 +356,8 @@ export default function Chat({
     } catch (err) {
       add(id, {
         from: "lokvani",
-        text: getFriendlyErrorMessage(
-          err,
-          "Voice endpoint isn’t available yet. Try typing your question instead."
-        ),
+        text: "",
+        textKey: errorText(err, "err_voice"),
         isError: true,
       });
     } finally {
@@ -363,41 +367,40 @@ export default function Chat({
 
   return (
     <div className="shell">
-      <nav className="sidebar" aria-label="Conversations">
+      <nav className="sidebar" aria-label={t("conversations")}>
         <div className="sidebar-brand">
           <span className="brand-icon brand-icon-sm" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 3a9 9 0 0 1 9 9c0 4.2-2.9 7.8-6.9 8.7L9 21l.9-3.6A9 9 0 0 1 12 3Z" />
-              <path d="M8.5 11.5h7" />
-              <path d="M8.5 14.5h4.5" />
-            </svg>
+            <MessageSquareText size={18} strokeWidth={1.9} />
           </span>
           <strong>LokVani</strong>
         </div>
 
-        <button type="button" className="btn-primary btn-new-chat" onClick={newChat}>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          <span>New chat</span>
-        </button>
+        <motion.button
+          type="button"
+          className="btn-primary btn-new-chat"
+          onClick={newChat}
+          whileHover={{ y: -1 }}
+          whileTap={{ scale: 0.98 }}
+        >
+          <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+          <span>{t("new_chat")}</span>
+        </motion.button>
 
-        <div className="talk-section-label">Conversations</div>
+        <div className="talk-section-label">{t("conversations")}</div>
         <div className="talk-list">
-          {talks.map((t) => {
-            const title = t.messages[0]?.fileName ?? t.messages[0]?.text ?? "Empty chat";
-            const isActive = t.id === activeTalk.id;
+          {talks.map((talk) => {
+            const first = talk.messages[0];
+            const title = first ? (first.fileName ?? show(first).text) : t("empty_chat");
+            const isActive = talk.id === activeTalk.id;
             return (
               <button
-                key={t.id}
+                key={talk.id}
                 type="button"
                 className={isActive ? "talk on" : "talk"}
-                onClick={() => selectTalk(t.id)}
+                onClick={() => selectTalk(talk.id)}
                 title={title}
               >
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
+                <MessageSquare size={15} strokeWidth={1.8} aria-hidden="true" />
                 <span className="talk-title">{title}</span>
               </button>
             );
@@ -405,6 +408,12 @@ export default function Chat({
         </div>
 
         <div className="sidebar-footer">
+          <SettingsMenu
+            theme={theme}
+            onThemeChange={onThemeChange}
+            language={language}
+            onLanguageChange={changeLanguage}
+          />
           <div className="user-chip" title={user}>
             <span className="user-avatar" aria-hidden="true">
               {userInitial}
@@ -415,14 +424,10 @@ export default function Chat({
             type="button"
             className="btn-signout"
             onClick={onLogout}
-            aria-label={`Sign out, ${user}`}
+            aria-label={`${t("sign_out")}, ${user}`}
           >
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-              <polyline points="16 17 21 12 16 7" />
-              <line x1="21" y1="12" x2="9" y2="12" />
-            </svg>
-            <span>Sign out</span>
+            <LogOut size={15} strokeWidth={1.9} aria-hidden="true" />
+            <span>{t("sign_out")}</span>
           </button>
         </div>
       </nav>
@@ -431,100 +436,71 @@ export default function Chat({
         <header className="chat-header">
           <div className="chat-header-title">
             <div className="chat-header-row">
-              <h1>Ask about a public service</h1>
+              <h1>{t("chat_title")}</h1>
               <span
-                className={
-                  backendOnline === true
-                    ? "health-pill online"
-                    : "health-pill offline"
-                }
-                title={
-                  backendOnline === true
-                    ? "Server connected"
-                    : "Server disconnected"
-                }
+                className={backendOnline === true ? "health-pill online" : "health-pill offline"}
               >
                 <span className="health-dot" aria-hidden="true" />
-                {backendOnline === true
-                  ? "Server connected"
-                  : "Server disconnected"}
+                {t(backendOnline === true ? "api_ready" : "api_offline")}
               </span>
             </div>
-            <p>Ask by text, voice, or upload a file (+) to read &amp; rewrite it.</p>
+            <p>{t("chat_subtitle")}</p>
           </div>
           <div className="chat-header-actions">
             <button
               type="button"
               className={widgetOpen ? "btn-widget-toggle active" : "btn-widget-toggle"}
-          onClick={() => {
-            if (document.documentElement.dataset.lokvaniExtension) {
-            setWidgetOpen(false);
-            window.postMessage({ type: "LOKVANI_SITE_TOGGLE" }, window.location.origin);
-            } else {
-            setWidgetOpen((open) => !open);
-            }
-}}              aria-pressed={widgetOpen}
-              aria-label={widgetOpen ? "Close floating widget" : "Open floating mini widget"}
-              title={widgetOpen ? "Close mini widget" : "Pop out mini chat widget"}
+              onClick={() => {
+                if (document.documentElement.dataset.lokvaniExtension) {
+                  setWidgetOpen(false);
+                  window.postMessage({ type: "LOKVANI_SITE_TOGGLE" }, window.location.origin);
+                } else {
+                  setWidgetOpen((open) => !open);
+                }
+              }}
+              aria-pressed={widgetOpen}
+              aria-label={t(widgetOpen ? "close_widget" : "open_widget")}
+              title={t(widgetOpen ? "close_widget" : "open_widget")}
             >
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.95" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="16" rx="2.5" />
-                <rect x="11" y="11" width="7" height="6" rx="1" fill="currentColor" fillOpacity="0.18" />
-              </svg>
-              <span>Widget</span>
+              <PanelBottomOpen size={15} strokeWidth={1.95} aria-hidden="true" />
+              <span>{t("widget")}</span>
             </button>
 
-            <label className="lang-picker">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M2 12h20" />
-                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-              </svg>
-              <select
-                aria-label="Language"
-                value={language}
-                onChange={(e) => changeLanguage(e.target.value as LanguageCode)}
-              >
-                {LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <LanguagePicker language={language} onChange={changeLanguage} />
           </div>
         </header>
 
         <div className="messages" aria-live="polite">
           {!messages.length ? (
-            <div className="empty-state">
-              <span className="empty-emblem" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 3a9 9 0 0 1 9 9c0 4.2-2.9 7.8-6.9 8.7L9 21l.9-3.6A9 9 0 0 1 12 3Z" />
-                  <path d="M8.5 11.5h7" />
-                  <path d="M8.5 14.5h4.5" />
-                </svg>
-              </span>
-              <h2>How can LokVani help today?</h2>
-              <p>Try “I need an income certificate”, use the mic, or tap + to upload a file.</p>
-              <div className="prompt-grid">
+            <motion.div
+              className="empty-state"
+              variants={emptyContainer}
+              initial="hidden"
+              animate="visible"
+            >
+              <motion.span className="empty-emblem" aria-hidden="true" variants={emptyItem}>
+                <MessageSquareText size={26} strokeWidth={1.7} />
+              </motion.span>
+              <motion.h2 variants={emptyItem}>{t("empty_heading")}</motion.h2>
+              <motion.p variants={emptyItem}>{t("empty_text")}</motion.p>
+              <motion.div className="prompt-grid" variants={emptyContainer}>
                 {STARTER_PROMPTS.map((prompt) => (
-                  <button
+                  <motion.button
                     key={prompt}
                     type="button"
                     className="prompt-chip"
-                    onClick={() => void askQuestion(prompt)}
+                    variants={emptyItem}
+                    whileHover={busy ? undefined : { y: -3, scale: 1.01 }}
+                    whileTap={busy ? undefined : { scale: 0.985 }}
+                    onClick={() => void askQuestion(t(prompt))}
                     disabled={busy}
                   >
-                    <span>{prompt}</span>
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M5 12h14" />
-                      <path d="m13 6 6 6-6 6" />
-                    </svg>
-                  </button>
+                    <span>{t(prompt)}</span>
+                    <ArrowRight size={14} strokeWidth={2} aria-hidden="true" />
+                  </motion.button>
                 ))}
-              </div>
-            </div>
+              </motion.div>
+            </motion.div>
           ) : (
             <div className="message-stream">
               {messages.map((m, i) => (
@@ -544,19 +520,39 @@ export default function Chat({
               ))}
 
               {busy && (
-                <div className="msg-row msg-row-bot">
+                <motion.div
+                  className="msg-row msg-row-bot"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2 }}
+                >
                   <span className="msg-avatar" aria-hidden="true">
                     L
                   </span>
-                  <div className="msg-bubble lokvani typing-bubble" aria-label={busyLabel}>
-                    <span className="typing-dots" aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                    </span>
-                    <span className="typing-text">{busyLabel}</span>
-                  </div>
-                </div>
+                  {busyLabel === "reading_document" ? (
+                    <div className="msg-bubble lokvani chat-scanner-bubble" aria-label={t(busyLabel)}>
+                      <div className="doc-scanner-header">
+                        <ScanLine size={15} strokeWidth={2} className="scan-icon" aria-hidden="true" />
+                        <span>{t("scanning_document")}</span>
+                      </div>
+                      <div className="doc-scanner-stage" aria-hidden="true">
+                        <div className="scan-beam" />
+                        <span className="scan-line w-70" />
+                        <span className="scan-line w-92" />
+                        <span className="scan-line w-55" />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="msg-bubble lokvani typing-bubble" aria-label={t(busyLabel)}>
+                      <span className="typing-dots" aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                      <span className="typing-text">{t(busyLabel)}</span>
+                    </div>
+                  )}
+                </motion.div>
               )}
               <div ref={end} />
             </div>

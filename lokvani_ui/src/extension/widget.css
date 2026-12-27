@@ -96,7 +96,7 @@
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.65rem 0.7rem 0.65rem 0.85rem;
-  background: linear-gradient(135deg, var(--teal-950), var(--teal-900));
+  background: linear-gradient(135deg, #06282a, #0c3b3d);
   color: #ffffff;
   cursor: grab;
   user-select: none;
@@ -203,7 +203,7 @@
   overflow-y: auto;
   padding: 0.85rem;
   background:
-    radial-gradient(circle at 50% 0%, rgba(224, 240, 238, 0.45), transparent 55%),
+    radial-gradient(circle at 50% 0%, var(--chat-glow), transparent 55%),
     var(--surface);
 }
 

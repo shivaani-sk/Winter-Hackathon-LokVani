@@ -27,17 +27,10 @@ interface FloatingWidgetProps {
   initialLanguage?: LanguageCode;
 }
 
-const LANGUAGES: { code: LanguageCode; label: string }[] = [
-  { code: "en", label: "EN" },
-  { code: "ta", label: "தமிழ்" },
-  { code: "hi", label: "हिन्दी" },
-  { code: "bn", label: "বাংলা" },
-];
-
-const QUICK_PROMPTS = [
-  "I need an income certificate",
-  "Documents for this service",
-  "Explain this page simply",
+const QUICK_PROMPTS: TextKey[] = [
+  "prompt_need",
+  "widget_prompt_documents",
+  "widget_prompt_explain",
 ];
 
 const DEFAULT_WIDTH = 380;
@@ -134,6 +127,14 @@ export default function FloatingWidget({
   const [, setViewport] = useState("");
   const [minimized, setMinimized] = useStored("lvMinimized", false);
   const [language, setLanguage] = useStored<LanguageCode>("lvLanguage", initialLanguage);
+  const [siteLanguage, setSiteLanguage] = useState(initialLanguage);
+  if (siteLanguage !== initialLanguage) {
+    // The website's language changed, so follow it
+    setSiteLanguage(initialLanguage);
+    setLanguage(initialLanguage);
+  }
+  const t = (key: TextKey) => translate(language, key);
+  const [services, setServices] = useState<ServiceItem[]>([]);
   const [sessionId] = useStored("lvSession", createSessionId());
   const [messages, setMessages] = useStored<ChatMessage[]>("lvMessages", [], (all) =>
     all.slice(-30).map((m) => ({ ...m, audioSrc: undefined, extractedText: undefined }))
@@ -141,10 +142,10 @@ export default function FloatingWidget({
   const geom = liveGeom ?? fit(savedGeom, minimized);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [busyLabel, setBusyLabel] = useState("Checking…");
-  const [voiceError, setVoiceError] = useState("");
+  const [busyLabel, setBusyLabel] = useState<TextKey>("checking");
+  const [voiceError, setVoiceError] = useState<TextKey | "">("");
   const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
-  const [speechError, setSpeechError] = useState<{ index: number; message: string } | null>(null);
+  const [speechError, setSpeechError] = useState<{ index: number; message: TextKey } | null>(null);
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
 
   const endRef = useRef<HTMLDivElement>(null);
@@ -174,6 +175,16 @@ export default function FloatingWidget({
   useEffect(() => {
     stopSpeaking();
     return () => stopSpeaking();
+  }, [language]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getServices(language, controller.signal)
+      .then((list) => {
+        if (!controller.signal.aborted) setServices(list);
+      })
+      .catch(() => {}); // Earlier answers just stay in their first language
+    return () => controller.abort();
   }, [language]);
 
   function changeLanguage(next: LanguageCode) {
@@ -252,7 +263,7 @@ export default function FloatingWidget({
       setSpeechError(null);
       return;
     }
-    const content = buildSpeechContent(msg.text, msg.guidance);
+    const content = buildSpeechContent(language, msg.text, msg.guidance);
     setSpeechError(null);
     const started = speakText(content, language, {
       onStart: () => setSpeakingIndex(index),
@@ -364,11 +375,12 @@ export default function FloatingWidget({
       ...all,
       {
         from: "you",
-        text: "Uploaded a document to read and rewrite in my selected language.",
+        text: "",
+        textKey: "you_uploaded",
         fileName: file.name,
       },
     ]);
-    setBusyLabel("Reading document…");
+    setBusyLabel("reading_document");
     setBusy(true);
 
     try {
@@ -380,14 +392,7 @@ export default function FloatingWidget({
         ...all,
         {
           from: "lokvani",
-          text: result.text,
-          intent: result.intent,
-          guidance: result.guidance,
-          sources: result.sources,
-          verified: result.verified,
-          extractedText: result.extractedText,
-          documentType: result.documentType,
-          isError: result.isError,
+          ...result,
         },
       ]);
     } finally {
@@ -400,9 +405,9 @@ export default function FloatingWidget({
     setVoiceError("");
     setMessages((all) => [
       ...all,
-      { from: "you", text: "Sent a voice question", isVoice: true },
+      { from: "you", text: "", textKey: "you_voice", isVoice: true },
     ]);
-    setBusyLabel("Listening & replying…");
+    setBusyLabel("listening");
     setBusy(true);
     try {
       const data = await sendVoiceMessage(audio, language, sessionId);
@@ -412,14 +417,16 @@ export default function FloatingWidget({
         (data.audio_base64
           ? `data:audio/wav;base64,${data.audio_base64}`
           : undefined);
-      const replyText = data.transcript
-        ? `Heard: “${data.transcript}”\n\n${data.response ?? ""}`.trim()
-        : data.response || "Voice response received.";
+      const replyText = [data.transcript && `🎤 “${data.transcript}”`, data.response]
+        .filter(Boolean)
+        .join("\n\n");
       setMessages((all) => [
         ...all,
         {
           from: "lokvani",
           text: replyText,
+          textKey: replyText ? undefined : "voice_received",
+          fromDataset: true,
           intent: data.intent,
           guidance: data.guidance,
           sources: Array.isArray(data.sources) ? data.sources : [],
@@ -432,10 +439,8 @@ export default function FloatingWidget({
         ...all,
         {
           from: "lokvani",
-          text: getFriendlyErrorMessage(
-            err,
-            "Voice endpoint isn’t available yet. Try typing instead."
-          ),
+          text: "",
+          textKey: errorText(err, "err_voice"),
           isError: true,
         },
       ]);
@@ -480,8 +485,8 @@ export default function FloatingWidget({
           type="button"
           className="lv-icon-btn"
           onClick={() => setMinimized(false)}
-          aria-label="Expand LokVani"
-          title="Restore"
+          aria-label={t("restore")}
+          title={t("restore")}
         >
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <rect x="4" y="4" width="16" height="16" rx="2" />
@@ -491,8 +496,8 @@ export default function FloatingWidget({
           type="button"
           className="lv-icon-btn lv-close-btn"
           onClick={handleClose}
-          aria-label="Close LokVani"
-          title="Close"
+          aria-label={t("close")}
+          title={t("close")}
         >
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
             <path d="M18 6 6 18M6 6l12 12" />
@@ -503,6 +508,7 @@ export default function FloatingWidget({
   }
 
   return (
+    <LanguageContext value={language}>
     <section
       className="lv-widget lv-expanded"
       style={{
@@ -533,10 +539,10 @@ export default function FloatingWidget({
             <strong>LokVani</strong>
             <span className="lv-subtitle">
               {backendOnline === true
-                ? "API ready"
+                ? t("widget_ready")
                 : backendOnline === false
-                  ? "Backend offline"
-                  : "Assistant"}
+                  ? t("widget_offline")
+                  : t("widget_assistant")}
             </span>
           </div>
         </div>
@@ -544,7 +550,7 @@ export default function FloatingWidget({
         <div className="lv-header-actions">
           <select
             className="lv-lang-select"
-            aria-label="Language"
+            aria-label={t("language")}
             value={language}
             onChange={(e) => changeLanguage(e.target.value as LanguageCode)}
           >
@@ -559,8 +565,8 @@ export default function FloatingWidget({
             type="button"
             className="lv-icon-btn"
             onClick={() => setMinimized(true)}
-            aria-label="Minimize LokVani"
-            title="Minimize"
+            aria-label={t("minimize")}
+            title={t("minimize")}
           >
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
               <path d="M5 12h14" />
@@ -571,8 +577,8 @@ export default function FloatingWidget({
             type="button"
             className="lv-icon-btn lv-close-btn"
             onClick={handleClose}
-            aria-label="Close LokVani"
-            title="Close"
+            aria-label={t("close")}
+            title={t("close")}
           >
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
               <path d="M18 6 6 18M6 6l12 12" />
@@ -584,25 +590,25 @@ export default function FloatingWidget({
       <div className="lv-messages" aria-live="polite">
         {!messages.length ? (
           <div className="lv-empty">
-            <h3>Ask without leaving this page</h3>
-            <p>Type, speak, or tap + to upload a PDF/photo and rewrite it in your language.</p>
+            <h3>{t("widget_heading")}</h3>
+            <p>{t("widget_text")}</p>
             <div className="lv-quick-prompts">
               {QUICK_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   className="prompt-chip lv-prompt-chip"
-                  onClick={() => void askQuestion(prompt)}
+                  onClick={() => void askQuestion(t(prompt))}
                   disabled={busy}
                 >
-                  <span>{prompt}</span>
+                  <span>{t(prompt)}</span>
                 </button>
               ))}
             </div>
           </div>
         ) : (
           <div className="lv-stream">
-            {messages.map((m, i) => (
+            {messages.map((m) => displayMessage(m, language, services)).map((m, i) => (
               <MessageBubble
                 key={i}
                 message={m}
@@ -623,13 +629,13 @@ export default function FloatingWidget({
                 <span className="msg-avatar" aria-hidden="true">
                   L
                 </span>
-                <div className="msg-bubble lokvani typing-bubble" aria-label={busyLabel}>
+                <div className="msg-bubble lokvani typing-bubble" aria-label={t(busyLabel)}>
                   <span className="typing-dots" aria-hidden="true">
                     <span />
                     <span />
                     <span />
                   </span>
-                  <span className="typing-text">{busyLabel}</span>
+                  <span className="typing-text">{t(busyLabel)}</span>
                 </div>
               </div>
             )}
@@ -647,7 +653,6 @@ export default function FloatingWidget({
         onVoiceError={setVoiceError}
         disabled={busy}
         voiceError={voiceError}
-        placeholder="Ask a question…"
         compact
       />
 
@@ -663,5 +668,6 @@ export default function FloatingWidget({
         />
       ))}
     </section>
+    </LanguageContext>
   );
 }

@@ -1,32 +1,76 @@
 import { useState, type FormEvent } from "react";
+import { motion } from "framer-motion";
+import { ArrowRight, MessageSquareText, Moon, Sun } from "lucide-react";
+import LanguagePicker from "../components/LanguagePicker.tsx";
+import { useText, type TextKey } from "../i18n.ts";
+import type { LanguageCode } from "../services/api.ts";
+import { resolveTheme, type ThemeMode } from "../theme.ts";
 
 const GREETINGS = [
   { lang: "hi", label: "हिन्दी", text: "आपकी भाषा में मदद" },
   { lang: "ta", label: "தமிழ்", text: "உங்கள் மொழியில் உதவி" },
+  { lang: "te", label: "తెలుగు", text: "మీ భాషలో సహాయం" },
+  { lang: "kn", label: "ಕನ್ನಡ", text: "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಸಹಾಯ" },
+  { lang: "ml", label: "മലയാളം", text: "നിങ്ങളുടെ ഭാഷയിൽ സഹായം" },
   { lang: "bn", label: "বাংলা", text: "আপনার ভাষায় সাহায্য" },
 ];
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
 
-export default function Login({ onLogin }: { onLogin: (name: string) => void }) {
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.08,
+      delayChildren: 0.06,
+    },
+  },
+};
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 18 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] as const },
+  },
+};
+
+interface LoginProps {
+  language: LanguageCode;
+  onLanguageChange: (language: LanguageCode) => void;
+  theme: ThemeMode;
+  onThemeChange: (mode: ThemeMode) => void;
+  onLogin: (name: string) => void;
+}
+
+export default function Login({
+  language,
+  onLanguageChange,
+  theme,
+  onThemeChange,
+  onLogin,
+}: LoginProps) {
+  const t = useText();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<TextKey | "">("");
+
+  const isDark = resolveTheme(theme) === "dark";
 
   function submit(e: FormEvent) {
     e.preventDefault();
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
-      return setError("Please enter your email address.");
+      return setError("err_email");
     }
     if (!EMAIL_PATTERN.test(trimmedEmail)) {
-      return setError(
-        "Please enter a valid email address (for example, name@gmail.com or name@yahoo.com)."
-      );
+      return setError("err_email_format");
     }
     if (password.length < 6) {
-      return setError("Use at least 6 characters for the password.");
+      return setError("err_password");
     }
     setError("");
     onLogin(trimmedEmail.split("@")[0]); // demo only: nothing is checked or stored
@@ -35,45 +79,86 @@ export default function Login({ onLogin }: { onLogin: (name: string) => void }) 
   return (
     <div className="login-page">
       <section className="brand-panel" aria-label="About LokVani">
+        {/* Slowly drifting monochromatic ombre blotches */}
+        <div className="ombre-stage" aria-hidden="true">
+          <span className="ombre-blob blob-a" />
+          <span className="ombre-blob blob-b" />
+          <span className="ombre-blob blob-c" />
+        </div>
         <div className="brand-glow" aria-hidden="true" />
-        <div className="brand-content">
-          <div className="brand-mark-row">
+
+        <motion.div
+          className="brand-content"
+          variants={staggerContainer}
+          initial="hidden"
+          animate="visible"
+        >
+          <motion.div className="brand-mark-row" variants={fadeUp}>
             <span className="brand-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 3a9 9 0 0 1 9 9c0 4.2-2.9 7.8-6.9 8.7L9 21l.9-3.6A9 9 0 0 1 12 3Z" />
-                <path d="M8.5 11.5h7" />
-                <path d="M8.5 14.5h4.5" />
-              </svg>
+              <MessageSquareText size={22} strokeWidth={1.85} />
             </span>
-            <span className="brand-pill">Civic Guidance Assistant</span>
-          </div>
+            <span className="brand-pill">{t("pill")}</span>
+          </motion.div>
 
-          <h1 className="brand-title">LokVani</h1>
-          <p className="brand-subtitle">
-            Public services, in your language. Step-by-step help for certificates,
-            applications, and everyday civic tasks.
-          </p>
+          <motion.h1 className="brand-title" variants={fadeUp}>
+            LokVani
+          </motion.h1>
 
-          <ul className="greeting-list" aria-label="Supported languages">
+          <motion.p className="brand-subtitle" variants={fadeUp}>
+            {t("subtitle")}
+          </motion.p>
+
+          <motion.ul
+            className="greeting-list"
+            aria-label={t("supported_languages")}
+            variants={staggerContainer}
+          >
             {GREETINGS.map((g) => (
-              <li key={g.lang} className="greeting-card" lang={g.lang}>
+              <motion.li
+                key={g.lang}
+                className="greeting-card"
+                lang={g.lang}
+                variants={fadeUp}
+                whileHover={{ x: 4, backgroundColor: "rgba(255, 255, 255, 0.13)" }}
+                transition={{ duration: 0.2 }}
+              >
                 <span className="greeting-label">{g.label}</span>
                 <span className="greeting-text">{g.text}</span>
-              </li>
+              </motion.li>
             ))}
-          </ul>
-        </div>
+          </motion.ul>
+        </motion.div>
       </section>
 
       <section className="auth-panel">
-        <form className="auth-card" onSubmit={submit} noValidate>
+        <div className="auth-toolbar">
+          <button
+            type="button"
+            className="btn-theme-mini"
+            onClick={() => onThemeChange(isDark ? "light" : "dark")}
+            aria-label={t("change_theme")}
+            title={t(isDark ? "theme_light" : "theme_dark")}
+          >
+            {isDark ? <Sun size={15} strokeWidth={2} /> : <Moon size={15} strokeWidth={2} />}
+          </button>
+          <LanguagePicker language={language} onChange={onLanguageChange} />
+        </div>
+
+        <motion.form
+          className="auth-card"
+          onSubmit={submit}
+          noValidate
+          initial={{ opacity: 0, y: 20, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.42, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+        >
           <div className="auth-header">
-            <h2>Sign in</h2>
-            <p>Access your LokVani workspace to ask questions and review steps.</p>
+            <h2>{t("sign_in")}</h2>
+            <p>{t("sign_in_intro")}</p>
           </div>
 
           <div className="field">
-            <label htmlFor="login-email">Email</label>
+            <label htmlFor="login-email">{t("email")}</label>
             <input
               id="login-email"
               type="email"
@@ -89,14 +174,14 @@ export default function Login({ onLogin }: { onLogin: (name: string) => void }) 
           </div>
 
           <div className="field">
-            <label htmlFor="login-password">Password</label>
+            <label htmlFor="login-password">{t("password")}</label>
             <div className="password-wrap">
               <input
                 id="login-password"
                 type={showPassword ? "text" : "password"}
                 required
                 autoComplete="current-password"
-                placeholder="At least 6 characters"
+                placeholder={t("password_hint")}
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -107,32 +192,39 @@ export default function Login({ onLogin }: { onLogin: (name: string) => void }) 
                 type="button"
                 className="ghost-toggle"
                 onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={t(showPassword ? "hide_password" : "show_password")}
               >
-                {showPassword ? "Hide" : "Show"}
+                {t(showPassword ? "hide" : "show")}
               </button>
             </div>
           </div>
 
           {error && (
-            <p className="error-banner" role="alert">
-              {error}
-            </p>
+            <motion.p
+              className="error-banner"
+              role="alert"
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+            >
+              {t(error)}
+            </motion.p>
           )}
 
-          <button type="submit" className="btn-primary btn-full">
-            <span>Sign in</span>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M5 12h14" />
-              <path d="m13 6 6 6-6 6" />
-            </svg>
-          </button>
+          <motion.button
+            type="submit"
+            className="btn-primary btn-full"
+            whileHover={{ y: -1 }}
+            whileTap={{ scale: 0.985 }}
+          >
+            <span>{t("sign_in")}</span>
+            <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />
+          </motion.button>
 
           <p className="demo-note">
             <span className="dot" aria-hidden="true" />
-            Demo sign-in. Don’t use a real password.
+            {t("demo_note")}
           </p>
-        </form>
+        </motion.form>
       </section>
     </div>
   );

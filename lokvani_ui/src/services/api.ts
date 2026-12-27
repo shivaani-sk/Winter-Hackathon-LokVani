@@ -2,11 +2,13 @@
 // Base URL comes from Vite env; never put API keys or secrets in VITE_* variables.
 // Endpoint contracts follow the team workflow PDF and shared/api-contract-documents.md.
 
+import { isTextKey, type TextKey } from "../i18n.ts";
+
 export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8000"
 ).replace(/\/+$/, "");
 
-export type LanguageCode = "en" | "ta" | "hi" | "bn";
+export type LanguageCode = "en" | "ta" | "te" | "kn" | "ml" | "hi" | "bn";
 
 export interface ApiErrorPayload {
   success: false;
@@ -28,31 +30,11 @@ export class ApiError extends Error {
   }
 }
 
-export const DOCUMENT_ERROR_MESSAGES: Record<string, string> = {
-  EMPTY_FILE: "This file is empty. Please choose another file.",
-  DOCUMENT_NOT_FOUND: "A document expired or wasn’t found. Please upload it again.",
-  SERVICE_NOT_FOUND: "This service isn’t supported yet.",
-  FILE_TOO_LARGE: "File exceeds the 5 MB limit. Please upload a smaller file.",
-  TOO_MANY_PAGES: "PDF has more than 5 pages. Please upload 5 pages or fewer.",
-  IMAGE_TOO_LARGE: "This image has too many pixels. Please try a smaller photo.",
-  UNSUPPORTED_FILE_TYPE: "Only PDF, JPG, and PNG files are supported.",
-  INVALID_REQUEST: "Please check your inputs and try again.",
-  FILE_DAMAGED: "This file appears damaged and couldn’t be opened.",
-  PASSWORD_PROTECTED: "Remove the password from this PDF and upload it again.",
-  NO_TEXT_FOUND: "No readable text was found. Try a clearer photo or scan.",
-  EXTRACTION_FAILED: "Text couldn’t be extracted from this file.",
-  OCR_UNAVAILABLE: "Image text reading (OCR) isn’t configured on the server yet.",
-  STORAGE_FULL: "Server storage is temporarily full. Please try again shortly.",
-};
-
-export function getFriendlyErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof ApiError) {
-    return DOCUMENT_ERROR_MESSAGES[error.code] ?? error.message ?? fallback;
-  }
-  if (error instanceof TypeError) {
-    return "Can’t reach the LokVani server. Make sure the backend is running on " + API_BASE_URL + ".";
-  }
-  return fallback;
+/** Returns the key of the text to show for an error. */
+export function errorText(error: unknown, fallback: TextKey): TextKey {
+  if (error instanceof TypeError) return "err_network";
+  const key = error instanceof ApiError ? `err_${error.code}` : "";
+  return isTextKey(key) ? key : fallback;
 }
 
 // --- Services (Person 3: GET /api/v1/services) ---
@@ -64,6 +46,10 @@ export interface ServiceItem {
   state: string;
   service_code: string;
   verified: boolean;
+  // Missing until the backend with these fields is deployed
+  intro?: string;
+  guidance?: GuidanceBlock;
+  document_labels?: Record<string, string>;
 }
 
 export interface ServicesResponse {
@@ -97,6 +83,7 @@ export interface ChatResponse {
   guidance: GuidanceBlock | null;
   sources: GuidanceSource[];
   verified: boolean;
+  provider?: string;
 }
 
 export interface VoiceResponse {
@@ -108,6 +95,7 @@ export interface VoiceResponse {
   guidance?: GuidanceBlock | null;
   sources?: GuidanceSource[];
   verified?: boolean;
+  provider?: string;
   audio_url?: string;
   audio_base64?: string;
 }
