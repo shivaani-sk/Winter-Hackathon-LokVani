@@ -6,6 +6,8 @@ const GREETINGS = [
   { lang: "bn", label: "বাংলা", text: "আপনার ভাষায় সাহায্য" },
 ];
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
+
 export default function Login({ onLogin }: { onLogin: (name: string) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -17,6 +19,11 @@ export default function Login({ onLogin }: { onLogin: (name: string) => void }) 
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
       return setError("Please enter your email address.");
+    }
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      return setError(
+        "Please enter a valid email address (for example, name@gmail.com or name@yahoo.com)."
+      );
     }
     if (password.length < 6) {
       return setError("Use at least 6 characters for the password.");
