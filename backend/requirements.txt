@@ -1,0 +1,14 @@
+# Web framework & ASGI server
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+
+# Validation & environment loading
+pydantic>=2.10.0
+python-dotenv>=1.0.1
+python-multipart>=0.0.18
+
+# Async HTTP client for external AI / Sarvam API calls
+httpx>=0.28.0
+
+# Testing
+pytest>=8.3.0
