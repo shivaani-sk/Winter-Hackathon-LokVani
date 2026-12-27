@@ -7,9 +7,9 @@ function copyExtensionAssets() {
   return {
     name: "copy-extension-assets",
     closeBundle() {
-      const outDir = resolve(__dirname, "dist-extension");
+      const outDir = resolve(import.meta.dirname, "dist-extension");
       mkdirSync(outDir, { recursive: true });
-      cpSync(resolve(__dirname, "extension"), outDir, { recursive: true });
+      cpSync(resolve(import.meta.dirname, "extension"), outDir, { recursive: true });
     },
   };
 }
@@ -23,15 +23,10 @@ export default defineConfig({
     outDir: "dist-extension",
     emptyOutDir: true,
     lib: {
-      entry: resolve(__dirname, "src/extension/content.tsx"),
+      entry: resolve(import.meta.dirname, "src/extension/content.tsx"),
       name: "LokVaniWidget",
       formats: ["iife"],
       fileName: () => "content.js",
-    },
-    rollupOptions: {
-      output: {
-        inlineDynamicImports: true,
-      },
     },
   },
 });
