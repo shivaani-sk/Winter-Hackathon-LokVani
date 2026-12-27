@@ -10,5 +10,11 @@ python-multipart>=0.0.18
 # Async HTTP client for external AI / Sarvam API calls
 httpx>=0.28.0
 
+# Document reading (images and scans also need the Tesseract program)
+pillow
+pypdfium2
+pytesseract
+
 # Testing
 pytest>=8.3.0
+reportlab

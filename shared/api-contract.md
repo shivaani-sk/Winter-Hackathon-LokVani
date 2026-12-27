@@ -12,7 +12,7 @@ API Prefix: `/api/v1`
 
 ## 1. Health Check
 
-### `GET /health`
+### `GET /api/v1/health` (also `/health`, used by Render)
 Used by Render and monitoring tools to verify service availability.
 
 **Response (`200 OK`):**
@@ -52,21 +52,25 @@ Processes a user text query, optionally detects/translates language, routes to t
 **Response (`200 OK`):**
 ```json
 {
-  "reply": "To update your Aadhaar card, visit the nearest Aadhaar Seva Kendra or use the myAadhaar portal...",
+  "success": true,
+  "response": "Here is what you need for an income certificate in Tamil Nadu.",
+  "language": "en",
+  "intent": "income_certificate",
+  "guidance": {"documents": ["Photo of the applicant"], "steps": ["Collect the documents in the checklist."]},
+  "verified": false,
+  "sources": [
+    {"title": "Tamil Nadu e-Sevai portal", "category": "certificate", "verified": false, "url": "https://tnesevai.tn.gov.in/"}
+  ],
+  "reply": "same text as response",
   "detected_language": "en",
   "response_language": "en",
-  "provider": "mock-primary",
+  "provider": "guidance",
   "fallback_used": false,
-  "sources": [
-    {
-      "title": "UIDAI Aadhaar Update Guide",
-      "category": "identity",
-      "verified": true
-    }
-  ],
   "session_id": "optional-session-id"
 }
 ```
+- `intent` and `guidance` are `null` when the question is not about a supported service.
+- `verified` is true only after a teammate has checked the service's sources.
 
 ---
 
@@ -83,7 +87,14 @@ Accepts an audio file upload, transcribes speech to text (STT), generates an AI 
 **Response (`200 OK`):**
 ```json
 {
+  "success": true,
   "transcript": "How can I check my ration card status?",
+  "response": "same text as reply",
+  "language": "en",
+  "intent": null,
+  "guidance": null,
+  "sources": [],
+  "verified": false,
   "reply": "You can check your ration card status on the NFSA portal or your state's PDS website.",
   "detected_language": "en",
   "response_language": "en",
@@ -123,4 +134,4 @@ Common error codes:
 
 ## 5. Integration Boundary with Person 3
 
-Person 2's AI pipeline calls an abstract `GuidanceProvider` interface (`backend/app/services/guidance_interface.py`) to fetch verified public-service context before generating a response. Person 3 will later implement this interface with document processing and the verified service dataset without modifying Person 2's routes or AI router.
+Person 2's AI pipeline calls an abstract `GuidanceProvider` interface (`backend/app/services/guidance_interface.py`) to fetch verified public-service context before generating a response. Person 3 implements it in `backend/app/logic/provider.py`. Documents and services endpoints are in `api-contract-documents.md`.

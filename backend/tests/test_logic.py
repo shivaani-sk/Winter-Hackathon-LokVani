@@ -8,7 +8,7 @@ from reportlab.pdfgen import canvas
 from app.logic import compare_names, dataset, get_guidance
 from app.services import document_ai, document_store
 from app.services.document_ai import detect_document_type, find_name, mask_sensitive
-from dev_server import app
+from app.main import app
 
 client = TestClient(app)
 

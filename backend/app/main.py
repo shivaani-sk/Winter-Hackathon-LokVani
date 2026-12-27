@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import get_settings
 from app.core.exceptions import LokVaniError
 from app.core.logging import configure_logging, get_logger
-from app.routes import chat, voice
+from app.routes import chat, documents, services, voice
 
 logger = get_logger(__name__)
 
@@ -75,6 +75,7 @@ def create_app() -> FastAPI:
             },
         )
 
+    @app.get("/api/v1/health", tags=["Health"])
     @app.get("/health", tags=["Health"])
     async def health_check() -> dict[str, str]:
         """Health check endpoint for Render and monitoring."""
@@ -88,6 +89,8 @@ def create_app() -> FastAPI:
 
     app.include_router(chat.router)
     app.include_router(voice.router)
+    app.include_router(services.router)
+    app.include_router(documents.router)
 
     return app
 

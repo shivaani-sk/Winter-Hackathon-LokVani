@@ -11,6 +11,14 @@ class ChatSource(BaseModel):
     title: str
     category: str
     verified: bool = True
+    url: str = ""
+
+
+class GuidanceBlock(BaseModel):
+    """Documents and steps for a supported service."""
+
+    documents: list[str]
+    steps: list[str]
 
 
 class ChatRequest(BaseModel):
@@ -55,8 +63,17 @@ class ChatRequest(BaseModel):
 
 
 class ChatResponse(BaseModel):
-    """Structured chat response returned to the client."""
+    """Structured chat response returned to the client.
 
+    The website reads `response`; `reply` holds the same text.
+    """
+
+    success: bool = True
+    response: str
+    language: str
+    intent: str | None = None
+    guidance: GuidanceBlock | None = None
+    verified: bool = False
     reply: str
     detected_language: str
     response_language: str
