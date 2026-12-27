@@ -237,7 +237,6 @@ export default function Chat({
           onChunk: (partialText) => {
             if (!streamStarted) {
               streamStarted = true;
-              setBusy(false);
               add(id, { from: "lokvani", text: partialText, isStreaming: true });
             } else {
               updateLast(id, (prev) => ({
@@ -270,7 +269,6 @@ export default function Chat({
         add(id, finalMsg);
       }
     } catch (err) {
-      if (controller.signal.aborted) return;
       const errMsg: ChatMessage = {
         from: "lokvani",
         text: "",
@@ -519,7 +517,7 @@ export default function Chat({
                 />
               ))}
 
-              {busy && (
+              {busy && !isStreamingAny && (
                 <motion.div
                   className="msg-row msg-row-bot"
                   initial={{ opacity: 0, y: 10 }}

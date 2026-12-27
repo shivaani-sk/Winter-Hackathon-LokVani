@@ -295,6 +295,7 @@ function extractStreamDelta(rawLine: string): string {
  * `onChunk`. Handles true SSE / chunked text streams from the backend when
  * available, and falls back smoothly to progressive reveal for standard JSON
  * responses so the assistant reply streams visibly in both modes.
+ * Aborting `signal` only skips the animation, so a paid AI answer is never lost.
  */
 export async function streamChatMessage(
   payload: ChatRequest,
@@ -311,7 +312,6 @@ export async function streamChatMessage(
       Accept: "text/event-stream, application/json",
     },
     body: JSON.stringify(payload),
-    signal,
   });
 
   if (!response.ok) {

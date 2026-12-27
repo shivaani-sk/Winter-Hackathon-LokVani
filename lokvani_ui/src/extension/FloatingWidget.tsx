@@ -137,7 +137,12 @@ export default function FloatingWidget({
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [sessionId] = useStored("lvSession", createSessionId());
   const [messages, setMessages] = useStored<ChatMessage[]>("lvMessages", [], (all) =>
-    all.slice(-30).map((m) => ({ ...m, audioSrc: undefined, extractedText: undefined }))
+    all.slice(-30).map((m) => ({
+      ...m,
+      audioSrc: undefined,
+      extractedText: undefined,
+      isStreaming: undefined,
+    }))
   );
   const geom = liveGeom ?? fit(savedGeom, minimized);
   const [text, setText] = useState("");
@@ -296,7 +301,6 @@ export default function FloatingWidget({
           onChunk: (partialText) => {
             if (!streamStarted) {
               streamStarted = true;
-              setBusy(false);
               setMessages((all) => [
                 ...all,
                 { from: "lokvani", text: partialText, isStreaming: true },
@@ -624,7 +628,7 @@ export default function FloatingWidget({
               />
             ))}
 
-            {busy && (
+            {busy && !messages.some((m) => m.isStreaming) && (
               <div className="msg-row msg-row-bot">
                 <span className="msg-avatar" aria-hidden="true">
                   L
