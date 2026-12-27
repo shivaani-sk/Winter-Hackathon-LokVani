@@ -135,8 +135,10 @@ if (!window.__LOKVANI_WIDGET_BOOTSTRAPPED__) {
     host.style.all = "initial";
     const shadow = host.attachShadow({ mode: "open" });
     const style = document.createElement("style");
-    style.textContent = `${baseCss}\n${appCss}\n${widgetCss}`;
-    shadow.appendChild(style);
+    style.textContent = `${baseCss}\n${appCss}\n${widgetCss}`.replace(
+      /(\d*\.?\d+)rem\b/g,
+      (_, n) => `${Number(n) * 16}px`
+    );    shadow.appendChild(style);
     const mountPoint = document.createElement("div");
     mountPoint.className = "lv-shadow-root";
     shadow.appendChild(mountPoint);
