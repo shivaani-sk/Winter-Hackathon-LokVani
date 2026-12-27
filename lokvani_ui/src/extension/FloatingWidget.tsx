@@ -20,6 +20,7 @@ import {
 
 interface FloatingWidgetProps {
   onClose: () => void;
+  initialLanguage?: LanguageCode;
 }
 
 const LANGUAGES: { code: LanguageCode; label: string }[] = [
@@ -65,10 +66,13 @@ function initialGeometry() {
   };
 }
 
-export default function FloatingWidget({ onClose }: FloatingWidgetProps) {
+export default function FloatingWidget({
+  onClose,
+  initialLanguage = "en",
+}: FloatingWidgetProps) {
   const [geom, setGeom] = useState(initialGeometry);
   const [minimized, setMinimized] = useState(false);
-  const [language, setLanguage] = useState<LanguageCode>("en");
+  const [language, setLanguage] = useState<LanguageCode>(initialLanguage);
   const [sessionId] = useState(createSessionId);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState("");

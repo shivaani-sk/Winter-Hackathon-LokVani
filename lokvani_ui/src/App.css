@@ -525,6 +525,39 @@
   border-color: #fde68a;
 }
 
+.chat-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.btn-widget-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.42rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-muted);
+  color: var(--teal-900);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.btn-widget-toggle:hover {
+  background: var(--teal-50);
+  border-color: var(--teal-600);
+}
+
+.btn-widget-toggle.active {
+  background: var(--teal-900);
+  border-color: var(--teal-900);
+  color: #ffffff;
+}
+
 .lang-picker {
   display: inline-flex;
   align-items: center;

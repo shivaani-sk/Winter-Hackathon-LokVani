@@ -85,7 +85,7 @@
   flex-direction: column;
   border-radius: 18px;
   overflow: hidden;
-  container-type: inline-size;
+  container-type: size;
   max-width: calc(100vw - 24px);
   max-height: calc(100vh - 24px);
 }
@@ -286,6 +286,30 @@
 
   .lv-expanded .ask input {
     font-size: 0.86rem;
+  }
+}
+
+/* Container-responsive adaptation when user shrinks widget height */
+@container (max-height: 410px) {
+  .lv-header {
+    padding: 0.45rem 0.6rem 0.45rem 0.75rem;
+  }
+
+  .lv-messages {
+    padding: 0.55rem 0.7rem;
+  }
+
+  .lv-empty p {
+    display: none;
+  }
+
+  .lv-prompt-chip {
+    padding: 0.42rem 0.6rem;
+    font-size: 0.76rem;
+  }
+
+  .lv-expanded .ask-wrap-compact {
+    padding: 0.45rem 0.6rem;
   }
 }
 

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import ChatComposer from "../components/ChatComposer.tsx";
 import DocumentsPanel from "../components/DocumentsPanel.tsx";
 import MessageBubble, { type ChatMessage } from "../components/MessageBubble.tsx";
+import FloatingWidget from "../extension/FloatingWidget.tsx";
+import "../extension/widget.css";
 import {
   checkHealth,
   getFriendlyErrorMessage,
@@ -68,6 +70,7 @@ export default function Chat({
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [servicesLoaded, setServicesLoaded] = useState(false);
+  const [widgetOpen, setWidgetOpen] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
   const activeTalk = talks.find((t) => t.id === active) ?? talks[0];
@@ -375,24 +378,41 @@ export default function Chat({
             </div>
             <p>Ask by text, voice, or upload a file (+) to read &amp; rewrite it.</p>
           </div>
-          <label className="lang-picker">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M2 12h20" />
-              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-            </svg>
-            <select
-              aria-label="Language"
-              value={language}
-              onChange={(e) => changeLanguage(e.target.value as LanguageCode)}
+          <div className="chat-header-actions">
+            <button
+              type="button"
+              className={widgetOpen ? "btn-widget-toggle active" : "btn-widget-toggle"}
+              onClick={() => setWidgetOpen((open) => !open)}
+              aria-pressed={widgetOpen}
+              aria-label={widgetOpen ? "Close floating widget" : "Open floating mini widget"}
+              title={widgetOpen ? "Close mini widget" : "Pop out mini chat widget"}
             >
-              {LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.95" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2.5" />
+                <rect x="11" y="11" width="7" height="6" rx="1" fill="currentColor" fillOpacity="0.18" />
+              </svg>
+              <span>Widget</span>
+            </button>
+
+            <label className="lang-picker">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M2 12h20" />
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+              </svg>
+              <select
+                aria-label="Language"
+                value={language}
+                onChange={(e) => changeLanguage(e.target.value as LanguageCode)}
+              >
+                {LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </header>
 
         <div className="messages" aria-live="polite">
@@ -481,6 +501,13 @@ export default function Chat({
         servicesLoaded={servicesLoaded}
         defaultApplicantName={user}
       />
+
+      {widgetOpen && (
+        <FloatingWidget
+          initialLanguage={language}
+          onClose={() => setWidgetOpen(false)}
+        />
+      )}
     </div>
   );
 }
