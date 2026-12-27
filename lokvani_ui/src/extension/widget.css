@@ -1,0 +1,330 @@
+/* Isolated styles for the LokVani Chrome extension floating widget.
+ * Mounted inside Shadow DOM alongside index.css and App.css so the widget
+ * matches the main website theme without colliding with host page CSS.
+ */
+
+:host {
+  all: initial;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.lv-shadow-root {
+  font-family: var(--font-sans);
+  color: var(--text);
+}
+
+.lv-widget {
+  position: fixed;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 20px 55px rgba(6, 40, 42, 0.24), 0 4px 14px rgba(6, 40, 42, 0.12);
+}
+
+/* Minimized floating pill */
+.lv-minimized {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.42rem 0.5rem 0.42rem 0.52rem;
+  border-radius: 999px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  background: var(--surface);
+}
+
+.lv-minimized:active {
+  cursor: grabbing;
+}
+
+.lv-pill-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+}
+
+.lv-pill-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.lv-pill-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--teal-950);
+  padding-right: 0.15rem;
+}
+
+.lv-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #94a3b8;
+  margin-right: 0.1rem;
+}
+
+.lv-status-dot.online {
+  background: #10b981;
+}
+
+.lv-status-dot.offline {
+  background: #f59e0b;
+}
+
+/* Expanded resizable floating window */
+.lv-expanded {
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  container-type: size;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+}
+
+.lv-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.7rem 0.65rem 0.85rem;
+  background: linear-gradient(135deg, var(--teal-950), var(--teal-900));
+  color: #ffffff;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  flex-shrink: 0;
+}
+
+.lv-header:active {
+  cursor: grabbing;
+}
+
+.lv-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.lv-title-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.lv-title-group strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: #ffffff;
+}
+
+.lv-subtitle {
+  font-size: 0.68rem;
+  color: rgba(204, 242, 236, 0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lv-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.lv-lang-select {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.24rem 0.45rem;
+  cursor: pointer;
+}
+
+.lv-lang-select option {
+  color: var(--teal-950);
+  background: #ffffff;
+}
+
+.lv-icon-btn {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.lv-header .lv-icon-btn {
+  color: #e6f7f4;
+}
+
+.lv-header .lv-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.lv-minimized .lv-icon-btn {
+  color: var(--teal-900);
+}
+
+.lv-minimized .lv-icon-btn:hover {
+  background: var(--surface-soft);
+}
+
+.lv-close-btn:hover {
+  background: rgba(220, 38, 38, 0.18) !important;
+  color: #fecaca !important;
+}
+
+.lv-minimized .lv-close-btn:hover {
+  color: #991b1b !important;
+}
+
+.lv-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.85rem;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(224, 240, 238, 0.45), transparent 55%),
+    var(--surface);
+}
+
+.lv-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 0.45rem;
+  padding: 0.5rem;
+}
+
+.lv-empty h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--teal-950);
+}
+
+.lv-empty p {
+  margin: 0 0 0.55rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  max-width: 19rem;
+}
+
+.lv-quick-prompts {
+  width: 100%;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.lv-prompt-chip {
+  padding: 0.55rem 0.75rem;
+  font-size: 0.8rem;
+  justify-content: center;
+  text-align: center;
+}
+
+.lv-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.lv-expanded .msg-bubble {
+  max-width: 90%;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.86rem;
+}
+
+.lv-expanded .msg-avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 0.8rem;
+  border-radius: 8px;
+}
+
+/* Container-responsive adaptation when user shrinks widget width */
+@container (max-width: 340px) {
+  .lv-subtitle {
+    display: none;
+  }
+
+  .lv-expanded .msg-avatar {
+    display: none;
+  }
+
+  .lv-expanded .msg-bubble {
+    max-width: 100%;
+  }
+
+  .lv-expanded .btn-attach,
+  .lv-expanded .btn-mic {
+    width: 32px;
+    height: 32px;
+  }
+
+  .lv-expanded .ask input {
+    font-size: 0.86rem;
+  }
+}
+
+/* Container-responsive adaptation when user shrinks widget height */
+@container (max-height: 410px) {
+  .lv-header {
+    padding: 0.45rem 0.6rem 0.45rem 0.75rem;
+  }
+
+  .lv-messages {
+    padding: 0.55rem 0.7rem;
+  }
+
+  .lv-empty p {
+    display: none;
+  }
+
+  .lv-prompt-chip {
+    padding: 0.42rem 0.6rem;
+    font-size: 0.76rem;
+  }
+
+  .lv-expanded .ask-wrap-compact {
+    padding: 0.45rem 0.6rem;
+  }
+}
+
+.lv-handle { position: absolute; z-index: 10; touch-action: none; }
+.lv-handle-n, .lv-handle-s { left: 14px; right: 14px; height: 7px; cursor: ns-resize; }
+.lv-handle-e, .lv-handle-w { top: 14px; bottom: 14px; width: 7px; cursor: ew-resize; }
+.lv-handle-n { top: 0; }
+.lv-handle-s { bottom: 0; }
+.lv-handle-e { right: 0; }
+.lv-handle-w { left: 0; }
+.lv-handle-ne, .lv-handle-nw, .lv-handle-se, .lv-handle-sw { width: 14px; height: 14px; }
+.lv-handle-ne { top: 0; right: 0; cursor: nesw-resize; }
+.lv-handle-sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.lv-handle-nw { top: 0; left: 0; cursor: nwse-resize; }
+.lv-handle-se {
+  bottom: 0; right: 0; cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 55%, rgba(15,118,110,.5) 55%, rgba(15,118,110,.5) 70%, transparent 70%);
+}
