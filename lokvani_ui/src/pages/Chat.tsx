@@ -355,24 +355,18 @@ export default function Chat({
                 className={
                   backendOnline === true
                     ? "health-pill online"
-                    : backendOnline === false
-                      ? "health-pill offline"
-                      : "health-pill checking"
+                    : "health-pill offline"
                 }
                 title={
                   backendOnline === true
-                    ? "Connected to LokVani backend"
-                    : backendOnline === false
-                      ? "Backend /api/v1/health is offline or not running yet"
-                      : "Checking backend connection"
+                    ? "Server connected"
+                    : "Server disconnected"
                 }
               >
                 <span className="health-dot" aria-hidden="true" />
                 {backendOnline === true
-                  ? "API ready"
-                  : backendOnline === false
-                    ? "Chat API offline"
-                    : "Connecting"}
+                  ? "Server connected"
+                  : "Server disconnected"}
               </span>
             </div>
             <p>Ask by text, voice, or upload a file (+) to read &amp; rewrite it.</p>
