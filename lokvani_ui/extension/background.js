@@ -6,6 +6,7 @@
 const LOKVANI_ORIGINS = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
+  "https://lokvani-cipher.onrender.com",
 ];
 
 // Tracks tabs where the user explicitly clicked Close so auto-open respects them
