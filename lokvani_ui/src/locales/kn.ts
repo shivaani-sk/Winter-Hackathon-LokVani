@@ -164,4 +164,15 @@ export const kn: Texts = {
   widget_prompt_explain: "ಈ ಪುಟವನ್ನು ಸರಳವಾಗಿ ವಿವರಿಸಿ",
   minimize: "ಚಿಕ್ಕದಾಗಿಸಿ",
   restore: "ದೊಡ್ಡದಾಗಿಸಿ",
+
+  // Settings & animations
+  settings: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+  theme: "ಥೀಮ್",
+  change_theme: "ಥೀಮ್ ಬದಲಾಯಿಸಿ",
+  theme_light: "ಲೈಟ್",
+  theme_dark: "ಡಾರ್ಕ್",
+  theme_system: "ಸಿಸ್ಟಮ್",
+  preferred_language: "ಆದ್ಯತೆಯ ಭಾಷೆ",
+  scanning_document: "ದಾಖಲೆಯನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಲಾಗುತ್ತಿದೆ…",
+  upload_success: "ಅಪ್‌ಲೋಡ್ ಆಗಿದೆ",
 };

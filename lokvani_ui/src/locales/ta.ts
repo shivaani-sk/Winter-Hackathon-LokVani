@@ -164,4 +164,15 @@ export const ta: Texts = {
   widget_prompt_explain: "இந்தப் பக்கத்தை எளிமையாக விளக்குங்கள்",
   minimize: "சிறிதாக்கு",
   restore: "பெரிதாக்கு",
+
+  // Settings & animations
+  settings: "அமைப்புகள்",
+  theme: "தீம்",
+  change_theme: "தீம் மாற்று",
+  theme_light: "ஒளி",
+  theme_dark: "இருள்",
+  theme_system: "சிஸ்டம்",
+  preferred_language: "விருப்பமான மொழி",
+  scanning_document: "ஆவணம் ஸ்கேன் செய்யப்படுகிறது…",
+  upload_success: "பதிவேற்றப்பட்டது",
 };

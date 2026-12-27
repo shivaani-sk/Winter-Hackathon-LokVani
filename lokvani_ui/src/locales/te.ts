@@ -164,4 +164,15 @@ export const te: Texts = {
   widget_prompt_explain: "ఈ పేజీని సులభంగా వివరించండి",
   minimize: "చిన్నది చేయండి",
   restore: "పెద్దది చేయండి",
+
+  // Settings & animations
+  settings: "సెట్టింగ్‌లు",
+  theme: "థీమ్",
+  change_theme: "థీమ్ మార్చండి",
+  theme_light: "లైట్",
+  theme_dark: "డార్క్",
+  theme_system: "సిస్టమ్",
+  preferred_language: "ఇష్టమైన భాష",
+  scanning_document: "పత్రాన్ని స్కాన్ చేస్తోంది…",
+  upload_success: "అప్‌లోడ్ అయింది",
 };

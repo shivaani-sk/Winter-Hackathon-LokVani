@@ -1,4 +1,6 @@
 import { useRef, type ChangeEvent, type FormEvent } from "react";
+import { motion } from "framer-motion";
+import { Plus, Send } from "lucide-react";
 import { useText, type TextKey } from "../i18n.ts";
 import MicButton from "./MicButton.tsx";
 
@@ -39,6 +41,8 @@ export default function ChatComposer({
     if (file) onFileSelected(file);
   }
 
+  const sendDisabled = !value.trim() || disabled;
+
   return (
     <form className={compact ? "ask-wrap ask-wrap-compact" : "ask-wrap"} onSubmit={handleSubmit}>
       {voiceError && (
@@ -54,18 +58,18 @@ export default function ChatComposer({
           hidden
           onChange={handleFileChange}
         />
-        <button
+        <motion.button
           type="button"
           className="btn-attach"
           disabled={disabled}
           onClick={() => fileInputRef.current?.click()}
+          whileHover={disabled ? undefined : { scale: 1.07 }}
+          whileTap={disabled ? undefined : { scale: 0.93 }}
           aria-label={t("attach")}
           title={t("attach")}
         >
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </button>
+          <Plus size={18} strokeWidth={2.1} aria-hidden="true" />
+        </motion.button>
 
         <MicButton
           disabled={disabled}
@@ -80,24 +84,19 @@ export default function ChatComposer({
           placeholder={t(compact ? "composer_placeholder_short" : "composer_placeholder")}
         />
 
-        <button
+        <motion.button
           type="submit"
           className="btn-send"
-          disabled={!value.trim() || disabled}
+          disabled={sendDisabled}
+          whileHover={sendDisabled ? undefined : { scale: 1.03 }}
+          whileTap={sendDisabled ? undefined : { scale: 0.96 }}
           aria-label={t("send")}
         >
           {!compact && <span>{t("send")}</span>}
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m22 2-7 20-4-9-9-4Z" />
-            <path d="M22 2 11 13" />
-          </svg>
-        </button>
+          <Send size={14} strokeWidth={2.1} aria-hidden="true" />
+        </motion.button>
       </div>
-      {!compact && (
-        <p className="ask-hint">
-          {t("composer_hint")}
-        </p>
-      )}
+      {!compact && <p className="ask-hint">{t("composer_hint")}</p>}
     </form>
   );
 }

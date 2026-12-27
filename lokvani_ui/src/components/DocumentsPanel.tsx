@@ -1,4 +1,12 @@
 import { useState, type ChangeEvent } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Check,
+  Loader2,
+  ScanLine,
+  Upload,
+  X,
+} from "lucide-react";
 import { isTextKey, useText, type TextKey } from "../i18n.ts";
 import {
   analyzeDocuments,
@@ -242,7 +250,9 @@ export default function DocumentsPanel({
                 </option>
               ))
             ) : (
-              <option value="income_certificate">{t("doc_income_certificate")} (REV-103)</option>
+              <option value="income_certificate">
+                {t("doc_income_certificate")} (REV-103)
+              </option>
             )}
           </select>
         </label>
@@ -261,11 +271,7 @@ export default function DocumentsPanel({
 
       <label className="upload">
         <span className="upload-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="17 8 12 3 7 8" />
-            <line x1="12" y1="3" x2="12" y2="15" />
-          </svg>
+          <Upload size={18} strokeWidth={1.9} />
         </span>
         <span className="upload-title">{t("add_file")}</span>
         <span className="upload-sub">{t("file_limits")}</span>
@@ -280,49 +286,73 @@ export default function DocumentsPanel({
 
       {entries.length > 0 ? (
         <ul className="file-list">
-          {entries.map((entry) => (
-            <li
-              key={entry.localId}
-              className={`file-item file-item-${entry.status}`}
-            >
-              <div className="file-item-main">
-                <span
-                  className={
-                    fileExtBadge(entry.name, entry.fileType) === "PDF"
-                      ? "file-badge pdf"
-                      : "file-badge img"
-                  }
-                >
-                  {fileExtBadge(entry.name, entry.fileType)}
-                </span>
-                <div className="file-meta">
-                  <span className="file-name" title={entry.name}>
-                    {entry.name}
+          <AnimatePresence initial={false}>
+            {entries.map((entry) => (
+              <motion.li
+                key={entry.localId}
+                layout
+                initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, x: 14, scale: 0.96 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                className={`file-item file-item-${entry.status}`}
+              >
+                <div className="file-item-main">
+                  <span
+                    className={
+                      fileExtBadge(entry.name, entry.fileType) === "PDF"
+                        ? "file-badge pdf"
+                        : "file-badge img"
+                    }
+                  >
+                    {fileExtBadge(entry.name, entry.fileType)}
                   </span>
-                  <span className="file-sub">
-                    {entry.status === "uploading" && t("uploading")}
-                    {entry.status === "uploaded" &&
-                      `${formatBytes(entry.sizeBytes)} · ${t("ready")}`}
-                    {entry.status === "error" && t("failed")}
-                  </span>
+                  <div className="file-meta">
+                    <span className="file-name" title={entry.name}>
+                      {entry.name}
+                    </span>
+                    <span className="file-sub">
+                      {entry.status === "uploading" && t("uploading")}
+                      {entry.status === "uploaded" &&
+                        `${formatBytes(entry.sizeBytes)} · ${t("upload_success")}`}
+                      {entry.status === "error" && t("failed")}
+                    </span>
+                  </div>
+
+                  {entry.status === "uploading" && (
+                    <span className="upload-status-icon uploading" aria-hidden="true">
+                      <Loader2 size={14} className="spin-icon" />
+                    </span>
+                  )}
+
+                  {entry.status === "uploaded" && (
+                    <motion.span
+                      className="upload-check-badge"
+                      initial={{ scale: 0, rotate: -25 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ type: "spring", stiffness: 420, damping: 20 }}
+                      aria-label={t("upload_success")}
+                    >
+                      <Check size={12} strokeWidth={3} aria-hidden="true" />
+                    </motion.span>
+                  )}
+
+                  <button
+                    type="button"
+                    className="file-remove"
+                    aria-label={`${t("remove")}: ${entry.name}`}
+                    onClick={() => removeEntry(entry.localId)}
+                  >
+                    <X size={14} strokeWidth={2.2} aria-hidden="true" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="file-remove"
-                  aria-label={`${t("remove")}: ${entry.name}`}
-                  onClick={() => removeEntry(entry.localId)}
-                >
-                  ×
-                </button>
-              </div>
-              {entry.error && <p className="file-error-text">{t(entry.error)}</p>}
-            </li>
-          ))}
+                {entry.error && <p className="file-error-text">{t(entry.error)}</p>}
+              </motion.li>
+            ))}
+          </AnimatePresence>
         </ul>
       ) : (
-        <p className="docs-empty">
-          {t("no_files")}
-        </p>
+        <p className="docs-empty">{t("no_files")}</p>
       )}
 
       {panelError && (
@@ -344,8 +374,40 @@ export default function DocumentsPanel({
             : `${t("analyze")}${uploadedIds.length ? ` (${uploadedIds.length})` : ""}`}
       </button>
 
-      {analysis && (
-        <div className="analysis-results" aria-live="polite">
+      <AnimatePresence>
+        {analyzing && (
+          <motion.div
+            className="doc-scanner-card"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22 }}
+          >
+            <div className="doc-scanner-header">
+              <ScanLine size={15} strokeWidth={2} className="scan-icon" aria-hidden="true" />
+              <span>{t("scanning_document")}</span>
+            </div>
+            <div className="doc-scanner-stage" aria-hidden="true">
+              <div className="scan-beam" />
+              <span className="scan-line w-70" />
+              <span className="scan-line w-92" />
+              <span className="scan-line w-82" />
+              <span className="scan-line w-55" />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {analysis && !analyzing && (
+        <motion.div
+          className="analysis-results"
+          aria-live="polite"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+        >
           {analysis.checklist.length > 0 && (
             <section className="analysis-section">
               <h4>{t("checklist")}</h4>
@@ -370,9 +432,7 @@ export default function DocumentsPanel({
           {analysis.name_checks.length > 0 && (
             <section className="analysis-section">
               <h4>{t("name_check")}</h4>
-              <p className="analysis-hint">
-                {t("name_check_hint")}
-              </p>
+              <p className="analysis-hint">{t("name_check_hint")}</p>
               <ul className="namecheck-list">
                 {analysis.name_checks.map((check, idx) => (
                   <li
@@ -391,7 +451,9 @@ export default function DocumentsPanel({
                       “{check.first_name}” vs “{check.second_name}”
                     </p>
                     <p className="namecheck-reason">
-                      {isTextKey(`reason_${check.reason}`) ? t(`reason_${check.reason}` as TextKey) : check.reason}
+                      {isTextKey(`reason_${check.reason}`)
+                        ? t(`reason_${check.reason}` as TextKey)
+                        : check.reason}
                     </p>
                   </li>
                 ))}
@@ -433,7 +495,7 @@ export default function DocumentsPanel({
               </ul>
             </section>
           )}
-        </div>
+        </motion.div>
       )}
 
       <p className="docs-note">

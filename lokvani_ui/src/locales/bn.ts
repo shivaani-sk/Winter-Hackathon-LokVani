@@ -164,4 +164,15 @@ export const bn: Texts = {
   widget_prompt_explain: "এই পৃষ্ঠাটি সহজ করে বোঝান",
   minimize: "ছোট করুন",
   restore: "বড় করুন",
+
+  // Settings & animations
+  settings: "সেটিংস",
+  theme: "থিম",
+  change_theme: "থিম পরিবর্তন করুন",
+  theme_light: "লাইট",
+  theme_dark: "ডার্ক",
+  theme_system: "সিস্টেম",
+  preferred_language: "পছন্দের ভাষা",
+  scanning_document: "নথি স্ক্যান করা হচ্ছে…",
+  upload_success: "আপলোড হয়েছে",
 };

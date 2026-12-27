@@ -172,6 +172,17 @@ export const en = {
   widget_prompt_explain: "Explain this page simply",
   minimize: "Minimize",
   restore: "Restore",
+
+  // Settings & animations
+  settings: "Settings",
+  theme: "Theme",
+  change_theme: "Change theme",
+  theme_light: "Light",
+  theme_dark: "Dark",
+  theme_system: "System",
+  preferred_language: "Preferred language",
+  scanning_document: "Scanning document…",
+  upload_success: "Uploaded",
 };
 
 export type Texts = Record<keyof typeof en, string>;

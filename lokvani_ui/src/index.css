@@ -1,9 +1,12 @@
 :root,
 :host {
+  color-scheme: light;
   --bg: #f4f7f6;
   --surface: #ffffff;
+  --surface-elevated: rgba(255, 255, 255, 0.92);
   --surface-soft: #eef4f3;
   --surface-muted: #f8fbfa;
+  --surface-hover: rgba(255, 255, 255, 0.72);
   --border: #dbe5e3;
   --border-strong: #c4d5d2;
 
@@ -11,16 +14,33 @@
   --teal-900: #0c3b3d;
   --teal-700: #0f6861;
   --teal-600: #0f766e;
+  --teal-400: #2dd4bf;
   --teal-100: #e0f0ee;
   --teal-50: #eff7f6;
   --amber-500: #d97706;
 
   --text: #162427;
+  --text-strong: #06282a;
   --text-muted: #52676b;
   --text-subtle: #6f8488;
   --danger-bg: #fef2f2;
   --danger-border: #f5c2c0;
   --danger-text: #9f2320;
+  --warn-bg: #fffbeb;
+  --warn-soft: #fffdf5;
+  --warn-border: #fde68a;
+  --warn-text: #92400e;
+  --ok-bg: #ecfdf5;
+  --ok-soft: #d1fae5;
+  --ok-border: #a7f3d0;
+  --ok-text: #047857;
+  --neutral-pill-bg: #e2e8f0;
+  --neutral-pill-text: #475569;
+  --chat-glow: rgba(224, 240, 238, 0.45);
+  --bubble-you-bg: linear-gradient(135deg, #0c3b3d, #0e524e);
+  --bubble-you-text: #ffffff;
+  --badge-pdf-bg: #fee2e2;
+  --badge-pdf-text: #991b1b;
 
   --radius-sm: 10px;
   --radius-md: 14px;
@@ -29,11 +49,62 @@
   --shadow-xs: 0 1px 2px rgba(12, 59, 61, 0.05);
   --shadow-sm: 0 6px 20px rgba(12, 59, 61, 0.06);
   --shadow-md: 0 18px 45px rgba(12, 59, 61, 0.1);
+  --shadow-pop: 0 18px 40px rgba(6, 40, 42, 0.18), 0 2px 10px rgba(6, 40, 42, 0.08);
 
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Noto Sans", "Noto Sans Devanagari", "Noto Sans Tamil",
     "Noto Sans Bengali", sans-serif;
   --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+}
+
+:root[data-theme="dark"],
+:host([data-theme="dark"]) {
+  color-scheme: dark;
+  --bg: #0b1113;
+  --surface: #11191c;
+  --surface-elevated: rgba(17, 25, 28, 0.9);
+  --surface-soft: #162125;
+  --surface-muted: #1b282c;
+  --surface-hover: rgba(255, 255, 255, 0.06);
+  --border: #253439;
+  --border-strong: #32474e;
+
+  --teal-950: #e9f5f4;
+  --teal-900: #d1eae7;
+  --teal-700: #149389;
+  --teal-600: #18a599;
+  --teal-400: #5eead4;
+  --teal-100: #183639;
+  --teal-50: #13292c;
+  --amber-500: #f59e0b;
+
+  --text: #e3eceb;
+  --text-strong: #f2f8f7;
+  --text-muted: #9eb3b6;
+  --text-subtle: #7f979a;
+  --danger-bg: rgba(153, 27, 27, 0.22);
+  --danger-border: rgba(248, 113, 113, 0.38);
+  --danger-text: #fca5a5;
+  --warn-bg: rgba(180, 83, 9, 0.22);
+  --warn-soft: rgba(180, 83, 9, 0.14);
+  --warn-border: rgba(251, 191, 36, 0.34);
+  --warn-text: #fcd34d;
+  --ok-bg: rgba(4, 120, 87, 0.22);
+  --ok-soft: rgba(16, 185, 129, 0.2);
+  --ok-border: rgba(52, 211, 153, 0.35);
+  --ok-text: #6ee7b7;
+  --neutral-pill-bg: #243338;
+  --neutral-pill-text: #cbd5e1;
+  --chat-glow: rgba(20, 147, 137, 0.12);
+  --bubble-you-bg: linear-gradient(135deg, #125653, #0f766e);
+  --bubble-you-text: #f3fbfa;
+  --badge-pdf-bg: rgba(220, 38, 38, 0.22);
+  --badge-pdf-text: #fca5a5;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 22px 52px rgba(0, 0, 0, 0.5);
+  --shadow-pop: 0 20px 44px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
 *,
@@ -58,6 +129,7 @@ body {
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 button,
@@ -73,4 +145,14 @@ select:focus-visible,
 label.upload:focus-within {
   outline: 2px solid var(--teal-600);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

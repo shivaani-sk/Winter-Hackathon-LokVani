@@ -164,4 +164,15 @@ export const ml: Texts = {
   widget_prompt_explain: "ഈ പേജ് ലളിതമായി വിശദീകരിക്കൂ",
   minimize: "ചെറുതാക്കുക",
   restore: "വലുതാക്കുക",
+
+  // Settings & animations
+  settings: "ക്രമീകരണങ്ങൾ",
+  theme: "തീം",
+  change_theme: "തീം മാറ്റുക",
+  theme_light: "ലൈറ്റ്",
+  theme_dark: "ഡാർക്ക്",
+  theme_system: "സിസ്റ്റം",
+  preferred_language: "ഇഷ്ടപ്പെട്ട ഭാഷ",
+  scanning_document: "രേഖ സ്കാൻ ചെയ്യുന്നു…",
+  upload_success: "അപ്‌ലോഡ് ചെയ്തു",
 };

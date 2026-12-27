@@ -164,4 +164,15 @@ export const hi: Texts = {
   widget_prompt_explain: "इस पेज को आसान भाषा में समझाएँ",
   minimize: "छोटा करें",
   restore: "बड़ा करें",
+
+  // Settings & animations
+  settings: "सेटिंग्स",
+  theme: "थीम",
+  change_theme: "थीम बदलें",
+  theme_light: "लाइट",
+  theme_dark: "डार्क",
+  theme_system: "सिस्टम",
+  preferred_language: "पसंदीदा भाषा",
+  scanning_document: "दस्तावेज़ स्कैन हो रहा है…",
+  upload_success: "अपलोड हो गया",
 };

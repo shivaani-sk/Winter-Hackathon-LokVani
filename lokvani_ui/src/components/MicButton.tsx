@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { Mic, Square, X } from "lucide-react";
 import { useText, type TextKey } from "../i18n.ts";
+import AudioWaveform from "./AudioWaveform.tsx";
 
 // Sarvam accepts up to 30 seconds of audio
 const MAX_SECONDS = 28;
@@ -73,7 +76,9 @@ export default function MicButton({
         "audio/ogg;codecs=opus",
         "audio/mp4",
       ];
-      const mimeType = preferredTypes.find((t) => MediaRecorder.isTypeSupported(t));
+      const mimeType = preferredTypes.find((type) =>
+        MediaRecorder.isTypeSupported(type)
+      );
       const recorder = mimeType
         ? new MediaRecorder(stream, { mimeType })
         : new MediaRecorder(stream);
@@ -133,8 +138,19 @@ export default function MicButton({
 
   if (recording) {
     return (
-      <div className="mic-recording-controls" role="status" aria-live="polite">
-        <span className="rec-dot" aria-hidden="true" />
+      <motion.div
+        className="mic-recording-controls"
+        role="status"
+        aria-live="polite"
+        initial={{ opacity: 0, scale: 0.92 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <span className="mic-pulse-wrap" aria-hidden="true">
+          <span className="mic-pulse-ring" />
+          <span className="rec-dot" />
+        </span>
+        <AudioWaveform active tone="danger" bars={5} />
         <span className="rec-time">{formatSeconds(seconds)}</span>
         <button
           type="button"
@@ -143,9 +159,7 @@ export default function MicButton({
           aria-label={t("cancel_recording")}
           title={t("cancel")}
         >
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
+          <X size={14} strokeWidth={2.2} aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -154,29 +168,24 @@ export default function MicButton({
           aria-label={t("stop_send")}
           title={t("stop_send")}
         >
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
-            <rect x="5" y="5" width="14" height="14" rx="2.5" />
-          </svg>
+          <Square size={10} fill="currentColor" aria-hidden="true" />
         </button>
-      </div>
+      </motion.div>
     );
   }
 
   return (
-    <button
+    <motion.button
       type="button"
       className="btn-mic"
       onClick={() => void startRecording()}
       disabled={disabled}
+      whileHover={disabled ? undefined : { scale: 1.06 }}
+      whileTap={disabled ? undefined : { scale: 0.94 }}
       aria-label={t("mic")}
       title={t("mic")}
     >
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.95" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="9" y="2" width="6" height="12" rx="3" />
-        <path d="M5 10a7 7 0 0 0 14 0" />
-        <line x1="12" y1="17" x2="12" y2="22" />
-        <line x1="8" y1="22" x2="16" y2="22" />
-      </svg>
-    </button>
+      <Mic size={17} strokeWidth={1.95} aria-hidden="true" />
+    </motion.button>
   );
 }
