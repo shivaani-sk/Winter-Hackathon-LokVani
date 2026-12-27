@@ -25,6 +25,7 @@ export const te: Texts = {
   hide_password: "పాస్‌వర్డ్ దాచు",
   demo_note: "ఇది డెమో సైన్ ఇన్. అసలు పాస్‌వర్డ్ వాడవద్దు.",
   err_email: "మీ ఈమెయిల్ చిరునామా రాయండి.",
+  err_email_format: "సరైన ఈమెయిల్ చిరునామా రాయండి, ఉదాహరణకు name@gmail.com.",
   err_password: "పాస్‌వర్డ్‌లో కనీసం 6 అక్షరాలు ఉండాలి.",
 
   new_chat: "కొత్త చాట్",
@@ -35,10 +36,6 @@ export const te: Texts = {
   chat_subtitle: "రాసి లేదా మాట్లాడి అడగండి, లేదా ఫైల్ అప్‌లోడ్ చేయండి (+).",
   api_ready: "కనెక్ట్ అయింది",
   api_offline: "కనెక్షన్ లేదు",
-  connecting: "కనెక్ట్ అవుతోంది",
-  api_ready_hint: "LokVaniకి కనెక్ట్ అయింది",
-  api_offline_hint: "LokVani సర్వర్ పనిచేయడం లేదు లేదా ఇంకా మొదలవుతోంది",
-  connecting_hint: "కనెక్షన్‌ను పరిశీలిస్తోంది",
   widget: "విడ్జెట్",
   open_widget: "చిన్న చాట్ విండో తెరవండి",
   close_widget: "చిన్న చాట్ విండో మూసివేయండి",

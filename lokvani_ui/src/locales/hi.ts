@@ -25,6 +25,7 @@ export const hi: Texts = {
   hide_password: "पासवर्ड छिपाएँ",
   demo_note: "यह डेमो साइन इन है। असली पासवर्ड न डालें।",
   err_email: "कृपया अपना ईमेल पता डालें।",
+  err_email_format: "सही ईमेल पता डालें, जैसे name@gmail.com।",
   err_password: "पासवर्ड में कम से कम 6 अक्षर रखें।",
 
   new_chat: "नई चैट",
@@ -35,10 +36,6 @@ export const hi: Texts = {
   chat_subtitle: "लिखकर या बोलकर पूछें, या फ़ाइल अपलोड करें (+)।",
   api_ready: "कनेक्टेड",
   api_offline: "कनेक्शन नहीं है",
-  connecting: "कनेक्ट हो रहा है",
-  api_ready_hint: "LokVani से कनेक्टेड",
-  api_offline_hint: "LokVani सर्वर बंद है या अभी शुरू हो रहा है",
-  connecting_hint: "कनेक्शन की जाँच हो रही है",
   widget: "विजेट",
   open_widget: "छोटी चैट विंडो खोलें",
   close_widget: "छोटी चैट विंडो बंद करें",

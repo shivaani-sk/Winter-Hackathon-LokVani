@@ -26,6 +26,7 @@ export const en = {
   hide_password: "Hide password",
   demo_note: "Demo sign-in. Don’t use a real password.",
   err_email: "Please enter your email address.",
+  err_email_format: "Please enter a valid email address, for example name@gmail.com.",
   err_password: "Use at least 6 characters for the password.",
 
   // Chat page
@@ -35,12 +36,8 @@ export const en = {
   sign_out: "Sign out",
   chat_title: "Ask about a public service",
   chat_subtitle: "Ask by text, voice, or upload a file (+) to read & rewrite it.",
-  api_ready: "API ready",
-  api_offline: "Chat API offline",
-  connecting: "Connecting",
-  api_ready_hint: "Connected to LokVani",
-  api_offline_hint: "The LokVani server is offline or still starting",
-  connecting_hint: "Checking the connection",
+  api_ready: "Server connected",
+  api_offline: "Server disconnected",
   widget: "Widget",
   open_widget: "Open the mini chat widget",
   close_widget: "Close the mini chat widget",

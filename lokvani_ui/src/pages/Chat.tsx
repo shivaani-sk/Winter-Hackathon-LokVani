@@ -227,7 +227,6 @@ export default function Chat({
       const result = await extractAndRewriteDocument(file, {
         language,
         sessionId: id,
-        applicantName: user,
       });
       add(id, {
         from: "lokvani",
@@ -352,27 +351,10 @@ export default function Chat({
             <div className="chat-header-row">
               <h1>{t("chat_title")}</h1>
               <span
-                className={
-                  backendOnline === true
-                    ? "health-pill online"
-                    : backendOnline === false
-                      ? "health-pill offline"
-                      : "health-pill checking"
-                }
-                title={
-                  backendOnline === true
-                    ? t("api_ready_hint")
-                    : backendOnline === false
-                      ? t("api_offline_hint")
-                      : t("connecting_hint")
-                }
+                className={backendOnline === true ? "health-pill online" : "health-pill offline"}
               >
                 <span className="health-dot" aria-hidden="true" />
-                {backendOnline === true
-                  ? t("api_ready")
-                  : backendOnline === false
-                    ? t("api_offline")
-                    : t("connecting")}
+                {t(backendOnline === true ? "api_ready" : "api_offline")}
               </span>
             </div>
             <p>{t("chat_subtitle")}</p>
@@ -487,7 +469,6 @@ export default function Chat({
         language={language}
         services={services}
         servicesLoaded={servicesLoaded}
-        defaultApplicantName={user}
       />
 
       {widgetOpen && (
