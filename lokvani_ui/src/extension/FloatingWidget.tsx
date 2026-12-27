@@ -50,8 +50,10 @@ const HANDLES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
 
 type Entry<T> = { value: T; by: string };
 const TAB = Math.random().toString(36).slice(2);
-const area = () => (typeof chrome !== "undefined" ? chrome.storage?.local : undefined);
-let cache: Record<string, unknown> = {};
+const area = () =>
+  typeof chrome !== "undefined" && (chrome.runtime as { id?: string })?.id
+    ? chrome.storage?.local
+    : undefined;let cache: Record<string, unknown> = {};
 
 export async function loadStore() {
   cache = (await area()?.get(null)) ?? {};
