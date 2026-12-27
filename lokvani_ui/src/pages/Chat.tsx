@@ -250,7 +250,7 @@ export default function Chat({
       const audioSrc =
         data.audio_url ??
         (data.audio_base64
-          ? `data:audio/wav;base64,${data.audio_base64}`
+          ? `data:${data.audio_mime_type ?? "audio/wav"};base64,${data.audio_base64}`
           : undefined);
       const replyText = [data.transcript && `🎤 “${data.transcript}”`, data.response]
         .filter(Boolean)

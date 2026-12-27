@@ -1,96 +1,35 @@
-# LokVani Backend (Team Cipher – Person 2)
+# LokVani backend
 
-Multilingual public-service assistant backend built with **FastAPI**, featuring:
-- **Primary + Backup AI Router** with automatic fallback on retryable failures (timeouts, rate limits, 5xx errors).
-- **Multilingual Translation & Speech** via a clean `SarvamAdapter` (mock mode works out of the box with zero API keys).
-- **Clean Integration Boundary** (`GuidanceProvider`) for Person 3's document processing and verified service dataset.
+FastAPI backend for chat, voice, guidance and documents. The endpoints are described in `../shared/`.
 
----
+## Run it
 
-## Project Structure
+See the main `README.md`. To use real AI, copy `.env.example` to `.env`, add the Sarvam key and restart the server. Without a key, it uses the prepared guidance and labelled sample replies. Never commit `.env`.
 
-```text
-backend/
-  app/
-    core/
-      config.py             # Environment-based configuration
-      exceptions.py         # Controlled, credential-safe error hierarchy
-      logging.py            # Structured logging setup
-    routes/
-      chat.py               # POST /api/v1/assistant/chat
-      voice.py              # POST /api/v1/assistant/voice
-    schemas/
-      chat.py               # Chat request/response models
-      voice.py              # Voice response model
-    services/
-      ai_provider.py        # Primary & backup mock/live AI providers
-      ai_router.py          # Automatic fallback router
-      guidance_interface.py # Interface for Person 3's guidance module
-      sarvam.py             # Sarvam AI adapter (detect, translate, STT, TTS)
-      translation.py        # High-level translation service
-      speech_to_text.py     # Audio upload validation & STT
-      text_to_speech.py     # Base64 TTS synthesis
-    main.py                 # FastAPI app factory, CORS, error handlers, /health
-  tests/
-    conftest.py
-    test_health.py
-    test_chat.py
-    test_ai_fallback.py
-    test_voice.py
-  .env.example
-  requirements.txt
-  README.md
-  IMPLEMENTATION_PROGRESS.md
-```
+Tests need no keys and never use the network: `python -m pytest`
 
----
+## How an answer is made
 
-## Local Setup & Running
+1. Aadhaar, PAN, phone and other long numbers are hidden.
+2. `logic/provider.py` looks for prepared guidance on the question.
+3. Sarvam answers in the user's language, using only those facts.
+4. If Sarvam fails, the prepared guidance is still shown.
 
-1. **Navigate to `backend/` and install dependencies:**
-   ```bash
-   cd backend
-   pip install -r requirements.txt
-   ```
+A Google Translate key is optional. With one, Sarvam answers in English and Google translates.
 
-2. **Configure environment variables (optional in mock mode):**
-   ```bash
-   cp .env.example .env
-   ```
-   By default, `AI_MODE=mock` and `SARVAM_MODE=mock`, so no external API keys are needed.
+## Where things are
 
-3. **Start the development server:**
-   ```bash
-   uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-   ```
-   - Health check: `http://localhost:8000/health`
-   - Interactive API docs: `http://localhost:8000/docs`
+| Path in `app/` | What it does | Owner |
+|---|---|---|
+| `main.py`, `config.py`, `errors.py`, `schemas.py` | App, settings, error format, request and response shapes | Person 2 |
+| `routes/chat.py`, `routes/voice.py` | Chat and voice endpoints | Person 2 |
+| `services/assistant.py` | Builds each answer, with fallbacks | Person 2 |
+| `services/sarvam.py`, `services/translator.py` | Sarvam and Google | Person 2 |
+| `services/ratelimit.py`, `services/quota.py` | Limits that protect free credits | Person 2 |
+| `routes/documents.py`, `routes/services.py` | Documents and services endpoints | Person 3 |
+| `services/document_ai.py`, `services/document_store.py` | Reading and temporarily keeping uploads | Person 3 |
+| `logic/` | Guidance, checklist, name checks and service data | Person 3 |
 
-4. **Run automated tests:**
-   ```bash
-   cd backend
-   python -m pytest -v
-   ```
+## Deploying
 
----
-
-## Switching to Live AI / Sarvam APIs Later
-
-Update your `.env` or Render environment variables (no route changes required):
-- Set `AI_MODE=live` and provide `PRIMARY_AI_API_KEY`, `PRIMARY_AI_BASE_URL`, `PRIMARY_AI_MODEL`, plus the `BACKUP_AI_*` equivalents.
-- Set `SARVAM_MODE=live` and provide `SARVAM_API_KEY`.
-
----
-
-## Render Deployment (Free Tier)
-
-Deploy as a **Web Service** on Render (see also `render.yaml` at repo root):
-- **Root Directory:** `backend`
-- **Runtime:** Python 3
-- **Build Command:** `pip install -r requirements.txt`
-- **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- **Health Check Path:** `/health`
-- **Environment Variables:**
-  - `AI_MODE=mock` (or `live` with provider keys)
-  - `SARVAM_MODE=mock` (or `live` with `SARVAM_API_KEY`)
-  - `CORS_ORIGINS=https://your-frontend-url.com`
+Render uses `../render.yaml`. Add `SARVAM_API_KEY` in the Render dashboard under the backend's **Environment** settings.

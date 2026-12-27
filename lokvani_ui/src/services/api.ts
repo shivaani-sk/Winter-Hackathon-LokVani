@@ -73,6 +73,7 @@ export interface ChatRequest {
   message: string;
   language: LanguageCode;
   session_id: string;
+  task?: "question" | "explain_document";
 }
 
 export interface ChatResponse {
@@ -97,7 +98,8 @@ export interface VoiceResponse {
   verified?: boolean;
   provider?: string;
   audio_url?: string;
-  audio_base64?: string;
+  audio_base64?: string | null;
+  audio_mime_type?: string | null;
 }
 
 // --- Documents (Person 3: POST /api/v1/documents/upload, /analyze) ---

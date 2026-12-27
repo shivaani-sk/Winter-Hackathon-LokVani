@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useText, type TextKey } from "../i18n.ts";
 
+// Sarvam accepts up to 30 seconds of audio
+const MAX_SECONDS = 28;
+
 interface MicButtonProps {
   disabled?: boolean;
   onRecorded: (audio: Blob) => void;
@@ -102,8 +105,11 @@ export default function MicButton({
       recorder.start();
       setRecording(true);
       setSeconds(0);
+      const startedAt = Date.now();
       timerRef.current = window.setInterval(() => {
-        setSeconds((s) => s + 1);
+        const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+        setSeconds(elapsed);
+        if (elapsed >= MAX_SECONDS && recorder.state !== "inactive") recorder.stop();
       }, 1000);
     } catch {
       stopTracks();

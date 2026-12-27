@@ -12,6 +12,6 @@ COPY app ./app
 RUN useradd --create-home lokvani
 USER lokvani
 
-ENV PYTHONUNBUFFERED=1 OMP_THREAD_LIMIT=1
+ENV PYTHONUNBUFFERED=1 OMP_THREAD_LIMIT=1 USAGE_FILE=/tmp/usage.json
 # One worker only: uploaded documents are kept in this process's memory.
 CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
