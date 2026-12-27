@@ -313,25 +313,18 @@
   }
 }
 
-/* Resize handle in bottom-right corner */
-.lv-resize-handle {
-  position: absolute;
-  right: 2px;
-  bottom: 2px;
-  width: 16px;
-  height: 16px;
-  cursor: nwse-resize;
-  touch-action: none;
-  border-bottom-right-radius: 16px;
-  background: linear-gradient(
-    135deg,
-    transparent 45%,
-    rgba(15, 118, 110, 0.35) 45%,
-    rgba(15, 118, 110, 0.35) 55%,
-    transparent 55%,
-    transparent 70%,
-    rgba(15, 118, 110, 0.5) 70%,
-    rgba(15, 118, 110, 0.5) 80%,
-    transparent 80%
-  );
+.lv-handle { position: absolute; z-index: 10; touch-action: none; }
+.lv-handle-n, .lv-handle-s { left: 14px; right: 14px; height: 7px; cursor: ns-resize; }
+.lv-handle-e, .lv-handle-w { top: 14px; bottom: 14px; width: 7px; cursor: ew-resize; }
+.lv-handle-n { top: 0; }
+.lv-handle-s { bottom: 0; }
+.lv-handle-e { right: 0; }
+.lv-handle-w { left: 0; }
+.lv-handle-ne, .lv-handle-nw, .lv-handle-se, .lv-handle-sw { width: 14px; height: 14px; }
+.lv-handle-ne { top: 0; right: 0; cursor: nesw-resize; }
+.lv-handle-sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.lv-handle-nw { top: 0; left: 0; cursor: nwse-resize; }
+.lv-handle-se {
+  bottom: 0; right: 0; cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 55%, rgba(15,118,110,.5) 55%, rgba(15,118,110,.5) 70%, transparent 70%);
 }

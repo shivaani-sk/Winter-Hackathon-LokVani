@@ -144,6 +144,7 @@ export default function FloatingWidget({
   const endRef = useRef<HTMLDivElement>(null);
   const interactionRef = useRef<{
     mode: "drag" | "resize";
+    dir: string;
     startX: number;
     startY: number;
     origX: number;
@@ -177,88 +178,62 @@ export default function FloatingWidget({
   }
 
   // Keep widget cleanly inside viewport when the browser window resizes
-  useEffect(() => {
-    function handleResize() {
-      setGeom((prev) => {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const maxW = Math.max(MIN_WIDTH, vw - MARGIN * 2);
-        const maxH = Math.max(MIN_HEIGHT, vh - MARGIN * 2);
-        const width = clamp(prev.width, MIN_WIDTH, maxW);
-        const height = clamp(prev.height, MIN_HEIGHT, maxH);
-        return {
-          width,
-          height,
-          x: clamp(prev.x, MARGIN, Math.max(MARGIN, vw - width - MARGIN)),
-          y: clamp(prev.y, MARGIN, Math.max(MARGIN, vh - height - MARGIN)),
-        };
-      });
-    }
+    useEffect(() => {
+    const handleResize = () => setViewport(`${window.innerWidth}x${window.innerHeight}`);
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  function startDrag(e: ReactPointerEvent<HTMLElement>) {
-    const target = e.target as HTMLElement;
-    if (target.closest("button, select, input, a")) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    interactionRef.current = {
-      mode: "drag",
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: geom.x,
-      origY: geom.y,
-      origW: geom.width,
-      origH: geom.height,
-    };
-  }
-
-  function startResize(e: ReactPointerEvent<HTMLDivElement>) {
+  function begin(e: ReactPointerEvent<HTMLElement>, mode: "drag" | "resize", dir = "") {
+    if (e.button !== 0) return;
+    e.preventDefault();
     e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     interactionRef.current = {
-      mode: "resize",
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: geom.x,
-      origY: geom.y,
-      origW: geom.width,
-      origH: geom.height,
+      mode, dir,
+      startX: e.clientX, startY: e.clientY,
+      origX: geom.x, origY: geom.y,
+      origW: geom.width, origH: geom.height,
     };
   }
 
-  function handlePointerMove(e: ReactPointerEvent<HTMLElement>) {
-    const state = interactionRef.current;
-    if (!state) return;
+  function startDrag(e: ReactPointerEvent<HTMLElement>) {
+    if ((e.target as HTMLElement).closest("button, select, input, a")) return;
+    begin(e, "drag");
+  }
 
-    const dx = e.clientX - state.startX;
-    const dy = e.clientY - state.startY;
+  function handlePointerMove(e: ReactPointerEvent<HTMLElement>) {
+    const s = interactionRef.current;
+    if (!s) return;
+    const dx = e.clientX - s.startX;
+    const dy = e.clientY - s.startY;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    let { origX: x, origY: y, origW: width, origH: height } = s;
 
-    if (state.mode === "drag") {
-      const boxW = minimized ? 220 : state.origW;
-      const boxH = minimized ? 50 : state.origH;
-      setGeom((prev) => ({
-        ...prev,
-        x: clamp(state.origX + dx, MARGIN, Math.max(MARGIN, vw - boxW - MARGIN)),
-        y: clamp(state.origY + dy, MARGIN, Math.max(MARGIN, vh - boxH - MARGIN)),
-      }));
+    if (s.mode === "drag") {
+      x = clamp(x + dx, MARGIN, vw - (minimized ? 220 : width) - MARGIN);
+      y = clamp(y + dy, MARGIN, vh - (minimized ? 50 : height) - MARGIN);
     } else {
-      const maxW = Math.max(MIN_WIDTH, vw - state.origX - MARGIN);
-      const maxH = Math.max(MIN_HEIGHT, vh - state.origY - MARGIN);
-      setGeom((prev) => ({
-        ...prev,
-        width: clamp(state.origW + dx, MIN_WIDTH, maxW),
-        height: clamp(state.origH + dy, MIN_HEIGHT, maxH),
-      }));
+      if (s.dir.includes("e")) width = clamp(s.origW + dx, MIN_WIDTH, vw - s.origX - MARGIN);
+      if (s.dir.includes("s")) height = clamp(s.origH + dy, MIN_HEIGHT, vh - s.origY - MARGIN);
+      if (s.dir.includes("w")) {
+        x = clamp(s.origX + dx, MARGIN, s.origX + s.origW - MIN_WIDTH);
+        width = s.origX + s.origW - x;
+      }
+      if (s.dir.includes("n")) {
+        y = clamp(s.origY + dy, MARGIN, s.origY + s.origH - MIN_HEIGHT);
+        height = s.origY + s.origH - y;
+      }
     }
+    setLiveGeom({ x, y, width, height });
   }
 
   function stopInteraction() {
     interactionRef.current = null;
+    if (liveGeom) setSavedGeom(liveGeom);
+    setLiveGeom(null);
   }
-
   function handleClose() {
     stopSpeaking();
     onClose();
@@ -627,15 +602,17 @@ export default function FloatingWidget({
         compact
       />
 
-      <div
-        className="lv-resize-handle"
-        onPointerDown={startResize}
-        onPointerMove={handlePointerMove}
-        onPointerUp={stopInteraction}
-        onPointerCancel={stopInteraction}
-        aria-label="Resize widget"
-        title="Drag to resize"
-      />
+      {HANDLES.map((dir) => (
+        <div
+          key={dir}
+          className={`lv-handle lv-handle-${dir}`}
+          onPointerDown={(e) => begin(e, "resize", dir)}
+          onPointerMove={handlePointerMove}
+          onPointerUp={stopInteraction}
+          onPointerCancel={stopInteraction}
+          aria-hidden="true"
+        />
+      ))}
     </section>
   );
 }
