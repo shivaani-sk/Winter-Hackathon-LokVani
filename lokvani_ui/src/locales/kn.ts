@@ -25,6 +25,7 @@ export const kn: Texts = {
   hide_password: "ಪಾಸ್‌ವರ್ಡ್ ಮರೆಮಾಡಿ",
   demo_note: "ಇದು ಡೆಮೊ ಸೈನ್ ಇನ್. ನಿಜವಾದ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಬೇಡಿ.",
   err_email: "ನಿಮ್ಮ ಇಮೇಲ್ ವಿಳಾಸ ಬರೆಯಿರಿ.",
+  err_email_format: "ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸ ಬರೆಯಿರಿ, ಉದಾಹರಣೆಗೆ name@gmail.com.",
   err_password: "ಪಾಸ್‌ವರ್ಡ್‌ನಲ್ಲಿ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಲಿ.",
 
   new_chat: "ಹೊಸ ಚಾಟ್",
@@ -35,10 +36,6 @@ export const kn: Texts = {
   chat_subtitle: "ಬರೆದು ಅಥವಾ ಮಾತನಾಡಿ ಕೇಳಿ, ಅಥವಾ ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ (+).",
   api_ready: "ಸಂಪರ್ಕವಾಗಿದೆ",
   api_offline: "ಸಂಪರ್ಕವಿಲ್ಲ",
-  connecting: "ಸಂಪರ್ಕಿಸುತ್ತಿದೆ",
-  api_ready_hint: "LokVani ಜೊತೆ ಸಂಪರ್ಕವಾಗಿದೆ",
-  api_offline_hint: "LokVani ಸರ್ವರ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ ಅಥವಾ ಇನ್ನೂ ಆರಂಭವಾಗುತ್ತಿದೆ",
-  connecting_hint: "ಸಂಪರ್ಕವನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದೆ",
   widget: "ವಿಜೆಟ್",
   open_widget: "ಚಿಕ್ಕ ಚಾಟ್ ವಿಂಡೋ ತೆರೆಯಿರಿ",
   close_widget: "ಚಿಕ್ಕ ಚಾಟ್ ವಿಂಡೋ ಮುಚ್ಚಿ",

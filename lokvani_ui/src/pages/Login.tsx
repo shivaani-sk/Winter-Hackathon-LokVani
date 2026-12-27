@@ -12,6 +12,8 @@ const GREETINGS = [
   { lang: "bn", label: "বাংলা", text: "আপনার ভাষায় সাহায্য" },
 ];
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
+
 interface LoginProps {
   language: LanguageCode;
   onLanguageChange: (language: LanguageCode) => void;
@@ -30,6 +32,9 @@ export default function Login({ language, onLanguageChange, onLogin }: LoginProp
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
       return setError("err_email");
+    }
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      return setError("err_email_format");
     }
     if (password.length < 6) {
       return setError("err_password");
