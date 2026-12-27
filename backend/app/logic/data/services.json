@@ -4,43 +4,170 @@
       "id": "income_certificate",
       "service_code": "REV-103",
       "state": "Tamil Nadu",
-      "name": {"en": "Income Certificate", "ta": "வருமானச் சான்றிதழ்"},
-      "department": {"en": "Revenue Department", "ta": "வருவாய்த் துறை"},
+      "name": {
+        "en": "Income Certificate",
+        "ta": "வருமானச் சான்றிதழ்",
+        "hi": "आय प्रमाण पत्र",
+        "bn": "আয়ের শংসাপত্র",
+        "te": "ఆదాయ ధృవీకరణ పత్రం",
+        "kn": "ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ",
+        "ml": "വരുമാന സർട്ടിഫിക്കറ്റ്"
+      },
+      "department": {
+        "en": "Revenue Department",
+        "ta": "வருவாய்த் துறை",
+        "hi": "राजस्व विभाग",
+        "bn": "রাজস্ব বিভাগ",
+        "te": "రెవెన్యూ శాఖ",
+        "kn": "ಕಂದಾಯ ಇಲಾಖೆ",
+        "ml": "റവന്യൂ വകുപ്പ്"
+      },
       "intro": {
         "en": "Here is what you need for an income certificate in Tamil Nadu.",
-        "ta": "தமிழ்நாட்டில் வருமானச் சான்றிதழ் பெறத் தேவையானவை இதோ."
+        "ta": "தமிழ்நாட்டில் வருமானச் சான்றிதழ் பெறத் தேவையானவை இதோ.",
+        "hi": "तमिलनाडु में आय प्रमाण पत्र के लिए आपको ये चीज़ें चाहिए।",
+        "bn": "তামিলনাড়ুতে আয়ের শংসাপত্রের জন্য যা যা লাগবে, তা এখানে দেওয়া হলো।",
+        "te": "తమిళనాడులో ఆదాయ ధృవీకరణ పత్రానికి కావలసినవి ఇవి.",
+        "kn": "ತಮಿಳುನಾಡಿನಲ್ಲಿ ಆದಾಯ ಪ್ರಮಾಣಪತ್ರಕ್ಕೆ ಬೇಕಾದವು ಇಲ್ಲಿವೆ.",
+        "ml": "തമിഴ്‌നാട്ടിൽ വരുമാന സർട്ടിഫിക്കറ്റിന് വേണ്ടവ ഇതാ."
       },
       "documents": [
-        {"id": "photo", "required": true, "accepts": [],
-         "label": {"en": "Photo of the applicant", "ta": "விண்ணப்பதாரரின் புகைப்படம்"}},
-        {"id": "address_proof", "required": true, "accepts": ["aadhaar", "voter_id"],
-         "label": {"en": "Any address proof", "ta": "ஏதேனும் ஒரு முகவரிச் சான்று"}},
-        {"id": "family_card", "required": true, "accepts": ["family_card"],
-         "label": {"en": "Family card or smart card", "ta": "குடும்ப அட்டை அல்லது ஸ்மார்ட் கார்டு"}},
-        {"id": "self_declaration", "required": true, "accepts": ["self_declaration"],
-         "label": {"en": "Self-declaration of the applicant", "ta": "விண்ணப்பதாரரின் சுய உறுதிமொழி"}},
-        {"id": "salary_certificate", "required": false, "accepts": ["salary_certificate"],
-         "label": {"en": "Latest salary certificate", "ta": "சமீபத்திய சம்பளச் சான்று"}}
+        {
+          "id": "photo",
+          "required": true,
+          "accepts": [],
+          "label": {
+            "en": "Photo of the applicant",
+            "ta": "விண்ணப்பதாரரின் புகைப்படம்",
+            "hi": "आवेदक की फ़ोटो",
+            "bn": "আবেদনকারীর ছবি",
+            "te": "దరఖాస్తుదారు ఫోటో",
+            "kn": "ಅರ್ಜಿದಾರರ ಫೋಟೋ",
+            "ml": "അപേക്ഷകന്റെ ഫോട്ടോ"
+          }
+        },
+        {
+          "id": "address_proof",
+          "required": true,
+          "accepts": [
+            "aadhaar",
+            "voter_id"
+          ],
+          "label": {
+            "en": "Any address proof",
+            "ta": "ஏதேனும் ஒரு முகவரிச் சான்று",
+            "hi": "कोई भी एक पते का प्रमाण",
+            "bn": "যেকোনো একটি ঠিকানার প্রমাণ",
+            "te": "ఏదైనా ఒక చిరునామా రుజువు",
+            "kn": "ಯಾವುದಾದರೂ ಒಂದು ವಿಳಾಸ ಪುರಾವೆ",
+            "ml": "ഏതെങ്കിലും ഒരു വിലാസ രേഖ"
+          }
+        },
+        {
+          "id": "family_card",
+          "required": true,
+          "accepts": [
+            "family_card"
+          ],
+          "label": {
+            "en": "Family card or smart card",
+            "ta": "குடும்ப அட்டை அல்லது ஸ்மார்ட் கார்டு",
+            "hi": "राशन कार्ड (फ़ैमिली कार्ड) या स्मार्ट कार्ड",
+            "bn": "রেশন কার্ড (ফ্যামিলি কার্ড) বা স্মার্ট কার্ড",
+            "te": "కుటుంబ (రేషన్) కార్డు లేదా స్మార్ట్ కార్డు",
+            "kn": "ಕುಟುಂಬ (ಪಡಿತರ) ಚೀಟಿ ಅಥವಾ ಸ್ಮಾರ್ಟ್ ಕಾರ್ಡ್",
+            "ml": "കുടുംബ (റേഷൻ) കാർഡ് അല്ലെങ്കിൽ സ്മാർട്ട് കാർഡ്"
+          }
+        },
+        {
+          "id": "self_declaration",
+          "required": true,
+          "accepts": [
+            "self_declaration"
+          ],
+          "label": {
+            "en": "Self-declaration of the applicant",
+            "ta": "விண்ணப்பதாரரின் சுய உறுதிமொழி",
+            "hi": "आवेदक की स्व-घोषणा",
+            "bn": "আবেদনকারীর স্ব-ঘোষণা",
+            "te": "దరఖాస్తుదారు స్వీయ ప్రకటన",
+            "kn": "ಅರ್ಜಿದಾರರ ಸ್ವಯಂ ಘೋಷಣೆ",
+            "ml": "അപേക്ഷകന്റെ സ്വയം സത്യപ്രസ്താവന"
+          }
+        },
+        {
+          "id": "salary_certificate",
+          "required": false,
+          "accepts": [
+            "salary_certificate"
+          ],
+          "label": {
+            "en": "Latest salary certificate",
+            "ta": "சமீபத்திய சம்பளச் சான்று",
+            "hi": "नवीनतम वेतन प्रमाण पत्र",
+            "bn": "সাম্প্রতিক বেতনের শংসাপত্র",
+            "te": "తాజా జీతం ధృవీకరణ పత్రం",
+            "kn": "ಇತ್ತೀಚಿನ ಸಂಬಳ ಪ್ರಮಾಣಪತ್ರ",
+            "ml": "ഏറ്റവും പുതിയ ശമ്പള സർട്ടിഫിക്കറ്റ്"
+          }
+        }
       ],
       "steps": [
-        {"en": "Collect the documents in the checklist.",
-         "ta": "பட்டியலில் உள்ள ஆவணங்களைத் தயார் செய்யுங்கள்."},
-        {"en": "Go to an e-Sevai centre and ask for the Income Certificate service (REV-103).",
-         "ta": "இ-சேவை மையத்திற்குச் சென்று வருமானச் சான்றிதழ் சேவையை (REV-103) கேளுங்கள்."},
-        {"en": "Submit the documents and pay the service charge. The government list shows Rs. 60; confirm the current amount at the centre.",
-         "ta": "ஆவணங்களைச் சமர்ப்பித்து சேவைக் கட்டணத்தைச் செலுத்துங்கள். அரசுப் பட்டியலில் ரூ. 60 என உள்ளது; தற்போதைய கட்டணத்தை மையத்தில் உறுதி செய்யுங்கள்."},
-        {"en": "Keep your application number and check the status at https://edistricts.tn.gov.in/revenue/status.html",
-         "ta": "விண்ணப்ப எண்ணைப் பத்திரமாக வைத்து, https://edistricts.tn.gov.in/revenue/status.html தளத்தில் நிலையைப் பாருங்கள்."}
+        {
+          "en": "Collect the documents in the checklist.",
+          "ta": "பட்டியலில் உள்ள ஆவணங்களைத் தயார் செய்யுங்கள்.",
+          "hi": "सूची में दिए दस्तावेज़ इकट्ठा करें।",
+          "bn": "তালিকার নথিগুলো জোগাড় করুন।",
+          "te": "జాబితాలోని పత్రాలు సిద్ధం చేసుకోండి.",
+          "kn": "ಪಟ್ಟಿಯಲ್ಲಿರುವ ದಾಖಲೆಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ.",
+          "ml": "പട്ടികയിലെ രേഖകൾ തയ്യാറാക്കുക."
+        },
+        {
+          "en": "Go to an e-Sevai centre and ask for the Income Certificate service (REV-103).",
+          "ta": "இ-சேவை மையத்திற்குச் சென்று வருமானச் சான்றிதழ் சேவையை (REV-103) கேளுங்கள்.",
+          "hi": "किसी ई-सेवै (e-Sevai) केंद्र पर जाएँ और आय प्रमाण पत्र सेवा (REV-103) के लिए कहें।",
+          "bn": "কোনো ই-সেবাই (e-Sevai) কেন্দ্রে যান এবং আয়ের শংসাপত্র পরিষেবা (REV-103) চান।",
+          "te": "ఇ-సేవై (e-Sevai) కేంద్రానికి వెళ్లి ఆదాయ ధృవీకరణ పత్రం సేవ (REV-103) కోసం అడగండి.",
+          "kn": "ಇ-ಸೇವೈ (e-Sevai) ಕೇಂದ್ರಕ್ಕೆ ಹೋಗಿ ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ ಸೇವೆ (REV-103) ಕೇಳಿ.",
+          "ml": "ഇ-സേവൈ (e-Sevai) കേന്ദ്രത്തിൽ പോയി വരുമാന സർട്ടിഫിക്കറ്റ് സേവനം (REV-103) ആവശ്യപ്പെടുക."
+        },
+        {
+          "en": "Submit the documents and pay the service charge. The government list shows Rs. 60; confirm the current amount at the centre.",
+          "ta": "ஆவணங்களைச் சமர்ப்பித்து சேவைக் கட்டணத்தைச் செலுத்துங்கள். அரசுப் பட்டியலில் ரூ. 60 என உள்ளது; தற்போதைய கட்டணத்தை மையத்தில் உறுதி செய்யுங்கள்.",
+          "hi": "दस्तावेज़ जमा करें और सेवा शुल्क दें। सरकारी सूची में ₹60 लिखा है; मौजूदा शुल्क केंद्र पर पूछ लें।",
+          "bn": "নথিগুলো জমা দিন এবং পরিষেবার মূল্য দিন। সরকারি তালিকায় ₹60 লেখা আছে; বর্তমান মূল্য কেন্দ্রে জেনে নিন।",
+          "te": "పత్రాలు సమర్పించి సేవా రుసుము చెల్లించండి. ప్రభుత్వ జాబితాలో ₹60 అని ఉంది; ప్రస్తుత రుసుమును కేంద్రంలో అడిగి తెలుసుకోండి.",
+          "kn": "ದಾಖಲೆಗಳನ್ನು ಸಲ್ಲಿಸಿ ಸೇವಾ ಶುಲ್ಕ ಪಾವತಿಸಿ. ಸರ್ಕಾರಿ ಪಟ್ಟಿಯಲ್ಲಿ ₹60 ಎಂದಿದೆ; ಈಗಿನ ಶುಲ್ಕವನ್ನು ಕೇಂದ್ರದಲ್ಲಿ ಕೇಳಿ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.",
+          "ml": "രേഖകൾ സമർപ്പിച്ച് സേവന നിരക്ക് അടയ്ക്കുക. സർക്കാർ പട്ടികയിൽ ₹60 എന്നാണ്; ഇപ്പോഴത്തെ നിരക്ക് കേന്ദ്രത്തിൽ ചോദിച്ച് ഉറപ്പാക്കുക."
+        },
+        {
+          "en": "Keep your application number and check the status at https://edistricts.tn.gov.in/revenue/status.html",
+          "ta": "விண்ணப்ப எண்ணைப் பத்திரமாக வைத்து, https://edistricts.tn.gov.in/revenue/status.html தளத்தில் நிலையைப் பாருங்கள்.",
+          "hi": "अपना आवेदन नंबर संभालकर रखें और https://edistricts.tn.gov.in/revenue/status.html पर स्थिति देखें",
+          "bn": "আপনার আবেদন নম্বর যত্ন করে রাখুন এবং https://edistricts.tn.gov.in/revenue/status.html-এ অবস্থা দেখুন",
+          "te": "మీ దరఖాస్తు నంబరును జాగ్రత్తగా ఉంచుకుని, https://edistricts.tn.gov.in/revenue/status.html లో స్థితి చూడండి",
+          "kn": "ನಿಮ್ಮ ಅರ್ಜಿ ಸಂಖ್ಯೆಯನ್ನು ಜೋಪಾನವಾಗಿಟ್ಟುಕೊಂಡು, https://edistricts.tn.gov.in/revenue/status.html ನಲ್ಲಿ ಸ್ಥಿತಿ ನೋಡಿ",
+          "ml": "അപേക്ഷാ നമ്പർ സൂക്ഷിച്ചുവച്ച് https://edistricts.tn.gov.in/revenue/status.html എന്ന സൈറ്റിൽ നില നോക്കുക"
+        }
       ],
       "sources": [
-        {"title": "Chennai District: documents required for e-District services", "url": "https://chennai.nic.in/?p=23134"},
-        {"title": "TN IT Department: e-Sevai service charges", "url": "https://it.tn.gov.in/en/node/162"},
-        {"title": "Tamil Nadu e-Sevai portal", "url": "https://tnesevai.tn.gov.in/"}
+        {
+          "title": "Chennai District: documents required for e-District services",
+          "url": "https://chennai.nic.in/?p=23134"
+        },
+        {
+          "title": "TN IT Department: e-Sevai service charges",
+          "url": "https://it.tn.gov.in/en/node/162"
+        },
+        {
+          "title": "Tamil Nadu e-Sevai portal",
+          "url": "https://tnesevai.tn.gov.in/"
+        }
       ],
       "review": {
         "checked_by": null,
         "checked_on": null,
-        "notes": "Perambalur District (https://perambalur.nic.in/e-district-project-documents-required/) lists Age Proof too, and does not mark items mandatory or optional. Confirm before setting checked_by and checked_on."
+        "notes": "Perambalur District (https://perambalur.nic.in/e-district-project-documents-required/) lists Age Proof too, and does not mark items mandatory or optional. Confirm before setting checked_by and checked_on. The text in every language except English still needs checking by fluent speakers."
       }
     }
   ]

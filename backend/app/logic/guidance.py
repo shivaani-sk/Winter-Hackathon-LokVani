@@ -1,7 +1,5 @@
 """Turns a detected intent into the guidance part of the chat response."""
-from .dataset import get_service, is_verified, pick_language
-
-OPTIONAL = {"en": "optional", "ta": "விருப்பத்தேர்வு"}
+from .dataset import get_service, guidance_text, is_verified, pick_language
 
 
 def get_guidance(intent: str, language: str = "en") -> dict:
@@ -16,13 +14,9 @@ def get_guidance(intent: str, language: str = "en") -> dict:
     if service is None:
         return {"intro": "", "guidance": None, "sources": [], "verified": False, "language": lang}
 
-    documents = [
-        d["label"][lang] if d["required"] else f"{d['label'][lang]} ({OPTIONAL[lang]})"
-        for d in service["documents"]
-    ]
     return {
         "intro": service["intro"][lang],
-        "guidance": {"documents": documents, "steps": [s[lang] for s in service["steps"]]},
+        "guidance": guidance_text(service, lang),
         "sources": [dict(s) for s in service["sources"]],
         "verified": is_verified(service),
         "language": lang,

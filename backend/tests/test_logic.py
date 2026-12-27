@@ -62,7 +62,20 @@ def test_guidance_matches_contract():
 
 def test_unknown_intent_and_language():
     assert get_guidance("passport")["guidance"] is None
-    assert get_guidance("income_certificate", "hi")["language"] == "en"
+    assert get_guidance("income_certificate", "fr")["language"] == "en"
+
+
+@pytest.mark.parametrize("language", ["en", "ta", "te", "kn", "ml", "hi", "bn"])
+def test_every_language_is_complete(language):
+    result = get_guidance("income_certificate", language)
+    assert result["language"] == language
+    service = client.get(f"/api/v1/services?language={language}").json()["services"][0]
+    assert service["guidance"] == result["guidance"] and service["intro"] == result["intro"]
+    assert len(service["document_labels"]) == 5
+    if language != "en":
+        english = get_guidance("income_certificate", "en")["guidance"]
+        for key in ("documents", "steps"):
+            assert not set(result["guidance"][key]) & set(english[key])
 
 
 def test_verified_needs_a_signed_review():

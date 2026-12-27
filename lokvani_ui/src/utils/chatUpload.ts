@@ -1,12 +1,11 @@
+import type { ChatMessage } from "../components/MessageBubble.tsx";
+import { translate, type TextKey } from "../i18n.ts";
 import {
   analyzeDocuments,
-  getFriendlyErrorMessage,
+  errorText,
   sendChatMessage,
   uploadDocument,
-  type AnalyzedDocument,
   type AnalyzeDocumentsResponse,
-  type GuidanceBlock,
-  type GuidanceSource,
   type LanguageCode,
 } from "../services/api.ts";
 
@@ -17,80 +16,54 @@ const ALLOWED_MIME_TYPES = new Set([
   "image/png",
 ]);
 
-export const LANGUAGE_NAMES: Record<LanguageCode, string> = {
+const LANGUAGE_NAMES: Record<LanguageCode, string> = {
   en: "English",
   ta: "Tamil",
+  te: "Telugu",
+  kn: "Kannada",
+  ml: "Malayalam",
   hi: "Hindi",
   bn: "Bengali",
 };
 
-const DOC_TYPE_FRIENDLY: Record<AnalyzedDocument["document_type"], string> = {
-  aadhaar: "Aadhaar card",
-  voter_id: "Voter ID",
-  family_card: "Family / Ration card",
-  salary_certificate: "Salary certificate",
-  income_certificate: "Income certificate",
-  self_declaration: "Self-declaration",
-  unknown: "Document",
-};
+export type ChatFileResult = Omit<ChatMessage, "from">;
 
-export interface ChatFileResult {
-  text: string;
-  intent: string | null;
-  guidance: GuidanceBlock | null;
-  sources: GuidanceSource[];
-  verified?: boolean;
-  isError?: boolean;
-  extractedText?: string;
-  documentType?: string;
-}
-
-export function validateUploadFile(file: File): string | null {
-  if (file.size === 0) return "This file is empty. Please choose another file.";
-  if (file.size > MAX_BYTES) return "File exceeds the 5 MB limit. Please upload a smaller file.";
+export function validateUploadFile(file: File): TextKey | null {
+  if (file.size === 0) return "err_EMPTY_FILE";
+  if (file.size > MAX_BYTES) return "err_FILE_TOO_LARGE";
   const extOk = /\.(pdf|jpe?g|png)$/i.test(file.name);
-  if (!ALLOWED_MIME_TYPES.has(file.type) && !extOk) {
-    return "Only PDF, JPG, and PNG files are supported.";
-  }
+  if (!ALLOWED_MIME_TYPES.has(file.type) && !extOk) return "err_UNSUPPORTED_FILE_TYPE";
   return null;
 }
 
 function formatFallbackSummary(
   analysis: AnalyzeDocumentsResponse,
-  language: LanguageCode,
-  note: string
+  language: LanguageCode
 ): ChatFileResult {
+  const t = (key: TextKey) => translate(language, key);
   const doc = analysis.documents[0];
-  const docLabel = doc ? DOC_TYPE_FRIENDLY[doc.document_type] ?? doc.document_type : "Document";
-  const lines: string[] = [`Extracted from ${docLabel}:`];
+  const type = doc?.document_type ?? "unknown";
+  const lines: string[] = [`${t("extracted_from")}: ${t(`doc_${type}`)}`];
 
   if (doc?.name) {
-    lines.push(
-      doc.name_role === "family_head"
-        ? `Name on card (family head): ${doc.name}`
-        : `Name detected: ${doc.name}`
-    );
+    const label = t(doc.name_role === "family_head" ? "name_family_head" : "name_detected");
+    lines.push(`${label}: ${doc.name}`);
   }
-  if (doc?.text) {
-    lines.push("", doc.text.trim());
-  }
-  lines.push("", note);
+  if (doc?.text) lines.push("", doc.text.trim());
+  lines.push("", t("no_rewrite"));
 
-  const missingOrFound = analysis.checklist.map(
-    (item) => `${item.label} — ${item.status.replaceAll("_", " ")}`
+  const checklist = analysis.checklist.map(
+    (item) => `${item.label} — ${t(`status_${item.status}`)}`
   );
 
   return {
     text: lines.join("\n"),
     intent: analysis.service_id,
-    guidance: missingOrFound.length
-      ? { documents: missingOrFound, steps: [] }
-      : null,
+    guidance: checklist.length ? { documents: checklist, steps: [] } : null,
     sources: [],
     verified: false,
     extractedText: doc?.text,
-    documentType: docLabel,
-    ...(language !== "en" ? {} : {}),
+    documentType: type,
   };
 }
 
@@ -121,13 +94,13 @@ export async function extractAndRewriteDocument(
 
     const doc = analysis.documents[0];
     const extracted = doc?.text?.trim() ?? "";
-    const docLabel = doc ? DOC_TYPE_FRIENDLY[doc.document_type] ?? doc.document_type : "Document";
+    const docType = doc?.document_type ?? "unknown";
 
     // Ask the chat/AI endpoint to read and rewrite the masked text in the user's language.
     try {
       const targetLangName = LANGUAGE_NAMES[language];
       const prompt = [
-        `Please read this extracted ${docLabel} text and rewrite/explain it clearly in ${targetLangName}:`,
+        `Please read this extracted ${translate("en", `doc_${docType}`)} text and rewrite/explain it clearly in ${targetLangName}:`,
         "",
         extracted.slice(0, 3500),
       ].join("\n");
@@ -145,21 +118,17 @@ export async function extractAndRewriteDocument(
         sources: Array.isArray(chatRes.sources) ? chatRes.sources : [],
         verified: chatRes.verified,
         extractedText: extracted,
-        documentType: docLabel,
+        documentType: docType,
+        fromDataset: true,
+        introOnly: chatRes.provider === "guidance",
       };
     } catch {
-      return formatFallbackSummary(
-        analysis,
-        language,
-        `Showing the extracted masked text above. Connect the chat AI API to automatically rewrite it in ${LANGUAGE_NAMES[language]}.`
-      );
+      return formatFallbackSummary(analysis, language);
     }
   } catch (err) {
     return {
-      text: getFriendlyErrorMessage(
-        err,
-        "Couldn’t upload or read this document right now."
-      ),
+      text: "",
+      textKey: errorText(err, "err_read"),
       intent: null,
       guidance: null,
       sources: [],

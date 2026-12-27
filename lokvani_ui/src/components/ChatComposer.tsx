@@ -1,4 +1,5 @@
 import { useRef, type ChangeEvent, type FormEvent } from "react";
+import { useText, type TextKey } from "../i18n.ts";
 import MicButton from "./MicButton.tsx";
 
 interface ChatComposerProps {
@@ -7,10 +8,9 @@ interface ChatComposerProps {
   onSubmit: () => void;
   onFileSelected: (file: File) => void;
   onVoiceRecorded: (audio: Blob) => void;
-  onVoiceError: (message: string) => void;
+  onVoiceError: (message: TextKey) => void;
   disabled?: boolean;
-  voiceError?: string;
-  placeholder?: string;
+  voiceError?: TextKey | "";
   compact?: boolean;
 }
 
@@ -23,9 +23,9 @@ export default function ChatComposer({
   onVoiceError,
   disabled = false,
   voiceError = "",
-  placeholder = "Type your question or tap the mic",
   compact = false,
 }: ChatComposerProps) {
+  const t = useText();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   function handleSubmit(e: FormEvent) {
@@ -43,7 +43,7 @@ export default function ChatComposer({
     <form className={compact ? "ask-wrap ask-wrap-compact" : "ask-wrap"} onSubmit={handleSubmit}>
       {voiceError && (
         <p className="voice-error" role="alert">
-          {voiceError}
+          {t(voiceError)}
         </p>
       )}
       <div className="ask">
@@ -59,8 +59,8 @@ export default function ChatComposer({
           className="btn-attach"
           disabled={disabled}
           onClick={() => fileInputRef.current?.click()}
-          aria-label="Upload a file to read and translate"
-          title="Upload PDF, JPG, or PNG"
+          aria-label={t("attach")}
+          title={t("attach")}
         >
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
@@ -74,19 +74,19 @@ export default function ChatComposer({
         />
 
         <input
-          aria-label="Your question"
+          aria-label={t("your_question")}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
+          placeholder={t(compact ? "composer_placeholder_short" : "composer_placeholder")}
         />
 
         <button
           type="submit"
           className="btn-send"
           disabled={!value.trim() || disabled}
-          aria-label="Send"
+          aria-label={t("send")}
         >
-          {!compact && <span>Send</span>}
+          {!compact && <span>{t("send")}</span>}
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m22 2-7 20-4-9-9-4Z" />
             <path d="M22 2 11 13" />
@@ -95,7 +95,7 @@ export default function ChatComposer({
       </div>
       {!compact && (
         <p className="ask-hint">
-          Tap + to upload a file to extract &amp; rewrite · Enter to send
+          {t("composer_hint")}
         </p>
       )}
     </form>

@@ -7,6 +7,7 @@ from app.logic.provider import detect_intent
 @pytest.mark.parametrize("text", [
     "I need an Income Certificate", "எனக்கு வருமானச் சான்றிதழ் வேண்டும்", "வருமான சான்று",
     "मुझे आय प्रमाण पत्र चाहिए", "আমার আয়ের শংসাপত্র দরকার",
+    "నాకు ఆదాయ ధృవీకరణ పత్రం కావాలి", "ನನಗೆ ಆದಾಯ ಪ್ರಮಾಣಪತ್ರ ಬೇಕು", "എനിക്ക് വരുമാന സർട്ടിഫിക്കറ്റ് വേണം",
 ])
 def test_income_certificate_is_recognised(text):
     assert detect_intent(text) == "income_certificate"

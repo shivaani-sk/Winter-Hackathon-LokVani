@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { useText, type TextKey } from "../i18n.ts";
 
 interface MicButtonProps {
   disabled?: boolean;
   onRecorded: (audio: Blob) => void;
-  onError: (message: string) => void;
+  onError: (message: TextKey) => void;
 }
 
 function formatSeconds(total: number): string {
@@ -17,6 +18,7 @@ export default function MicButton({
   onRecorded,
   onError,
 }: MicButtonProps) {
+  const t = useText();
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
 
@@ -56,7 +58,7 @@ export default function MicButton({
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === "undefined"
     ) {
-      onError("Voice recording isn’t supported in this browser. Try typing instead.");
+      onError("err_mic_unsupported");
       return;
     }
 
@@ -105,7 +107,7 @@ export default function MicButton({
       }, 1000);
     } catch {
       stopTracks();
-      onError("Microphone access was blocked. Allow microphone permission to speak.");
+      onError("err_mic_blocked");
     }
   }
 
@@ -132,8 +134,8 @@ export default function MicButton({
           type="button"
           className="mic-action mic-cancel"
           onClick={cancelRecording}
-          aria-label="Cancel recording"
-          title="Cancel"
+          aria-label={t("cancel_recording")}
+          title={t("cancel")}
         >
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
             <path d="M18 6 6 18M6 6l12 12" />
@@ -143,8 +145,8 @@ export default function MicButton({
           type="button"
           className="mic-action mic-stop"
           onClick={stopAndSend}
-          aria-label="Stop and send recording"
-          title="Stop & send"
+          aria-label={t("stop_send")}
+          title={t("stop_send")}
         >
           <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
             <rect x="5" y="5" width="14" height="14" rx="2.5" />
@@ -160,8 +162,8 @@ export default function MicButton({
       className="btn-mic"
       onClick={() => void startRecording()}
       disabled={disabled}
-      aria-label="Record voice message"
-      title="Speak your question"
+      aria-label={t("mic")}
+      title={t("mic")}
     >
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.95" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="9" y="2" width="6" height="12" rx="3" />

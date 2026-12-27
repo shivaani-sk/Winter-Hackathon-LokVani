@@ -1,13 +1,21 @@
-import type { GuidanceBlock, GuidanceSource } from "../services/api.ts";
+import { useText, type TextKey } from "../i18n.ts";
+import type { DocumentType, GuidanceBlock, GuidanceSource } from "../services/api.ts";
 
 export interface ChatMessage {
   from: "you" | "lokvani";
   text: string;
+  /** Set for fixed texts, so they follow the language. */
+  textKey?: TextKey;
+  /** The guidance is Person 3's dataset text for `intent`. */
+  fromDataset?: boolean;
+  /** `text` is only the dataset's intro, not an AI reply. */
+  introOnly?: boolean;
+  intentLabel?: string;
   isVoice?: boolean;
   isError?: boolean;
   fileName?: string;
   extractedText?: string;
-  documentType?: string;
+  documentType?: DocumentType;
   intent?: string | null;
   guidance?: GuidanceBlock | null;
   sources?: GuidanceSource[];
@@ -19,7 +27,7 @@ interface MessageBubbleProps {
   message: ChatMessage;
   isSpeaking?: boolean;
   onToggleSpeak?: () => void;
-  speechError?: string;
+  speechError?: TextKey;
 }
 
 export default function MessageBubble({
@@ -28,6 +36,7 @@ export default function MessageBubble({
   onToggleSpeak,
   speechError,
 }: MessageBubbleProps) {
+  const t = useText();
   const isUser = message.from === "you";
 
   return (
@@ -46,7 +55,7 @@ export default function MessageBubble({
               <rect x="9" y="2" width="6" height="12" rx="3" />
               <path d="M5 10a7 7 0 0 0 14 0" />
             </svg>
-            Voice message
+            {t("voice_message")}
           </span>
         )}
 
@@ -70,12 +79,12 @@ export default function MessageBubble({
               }
             >
               {message.verified
-                ? "Verified official info"
-                : "Draft info · Verify on official portal"}
+                ? t("verified")
+                : t("draft")}
             </span>
             {message.intent && (
               <span className="intent-tag">
-                {message.intent.replaceAll("_", " ")}
+                {message.intentLabel ?? message.intent.replaceAll("_", " ")}
               </span>
             )}
           </div>
@@ -85,7 +94,7 @@ export default function MessageBubble({
           <div className="guidance-card">
             {message.guidance.documents.length > 0 && (
               <div className="guidance-section">
-                <h4>Required documents</h4>
+                <h4>{t("required_documents")}</h4>
                 <ul className="msg-docs">
                   {message.guidance.documents.map((doc, idx) => (
                     <li key={idx}>{doc}</li>
@@ -96,7 +105,7 @@ export default function MessageBubble({
 
             {message.guidance.steps.length > 0 && (
               <div className="guidance-section">
-                <h4>Steps</h4>
+                <h4>{t("steps")}</h4>
                 <ol className="msg-steps">
                   {message.guidance.steps.map((step, idx) => (
                     <li key={idx}>{step}</li>
@@ -110,8 +119,8 @@ export default function MessageBubble({
         {message.extractedText && (
           <details className="masked-preview msg-extracted">
             <summary>
-              Original masked text
-              {message.documentType ? ` (${message.documentType})` : ""}
+              {t("original_text")}
+              {message.documentType ? ` (${t(`doc_${message.documentType}`)})` : ""}
             </summary>
             <pre>{message.extractedText}</pre>
           </details>
@@ -119,7 +128,7 @@ export default function MessageBubble({
 
         {message.sources && message.sources.length > 0 && (
           <div className="msg-sources">
-            <h4>Sources</h4>
+            <h4>{t("sources")}</h4>
             <ul>
               {message.sources.map((src, idx) => (
                 <li key={idx}>
@@ -138,7 +147,7 @@ export default function MessageBubble({
             controls
             preload="none"
             src={message.audioSrc}
-            aria-label="Spoken response"
+            aria-label={t("spoken_response")}
           />
         )}
 
@@ -149,14 +158,14 @@ export default function MessageBubble({
               className={isSpeaking ? "btn-tts speaking" : "btn-tts"}
               onClick={onToggleSpeak}
               aria-pressed={isSpeaking}
-              aria-label={isSpeaking ? "Stop reading aloud" : "Read response aloud"}
+              aria-label={t(isSpeaking ? "stop" : "read_aloud")}
             >
               {isSpeaking ? (
                 <>
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
                     <rect x="6" y="6" width="12" height="12" rx="2" />
                   </svg>
-                  <span>Stop</span>
+                  <span>{t("stop")}</span>
                 </>
               ) : (
                 <>
@@ -165,11 +174,11 @@ export default function MessageBubble({
                     <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
                     <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
                   </svg>
-                  <span>Read aloud</span>
+                  <span>{t("read_aloud")}</span>
                 </>
               )}
             </button>
-            {speechError && <span className="tts-error">{speechError}</span>}
+            {speechError && <span className="tts-error">{t(speechError)}</span>}
           </div>
         )}
       </div>
