@@ -1,8 +1,12 @@
+import { translate, type TextKey } from "../i18n.ts";
 import type { LanguageCode } from "../services/api.ts";
 
 export const SPEECH_LANG_MAP: Record<LanguageCode, string> = {
   en: "en-IN",
   ta: "ta-IN",
+  te: "te-IN",
+  kn: "kn-IN",
+  ml: "ml-IN",
   hi: "hi-IN",
   bn: "bn-IN",
 };
@@ -41,11 +45,11 @@ export function speakText(
   callbacks?: {
     onStart?: () => void;
     onEnd?: () => void;
-    onError?: (reason: string) => void;
+    onError?: (reason: TextKey) => void;
   }
 ): boolean {
   if (!isTtsSupported()) {
-    callbacks?.onError?.("Text-to-speech isn’t supported in this browser.");
+    callbacks?.onError?.("err_tts_unsupported");
     return false;
   }
 
@@ -67,7 +71,7 @@ export function speakText(
   utterance.onstart = () => callbacks?.onStart?.();
   utterance.onend = () => callbacks?.onEnd?.();
   utterance.onerror = () => {
-    callbacks?.onError?.("Couldn’t play speech in the selected language on this device.");
+    callbacks?.onError?.("err_tts_failed");
   };
 
   window.speechSynthesis.speak(utterance);
@@ -75,16 +79,17 @@ export function speakText(
 }
 
 export function buildSpeechContent(
+  language: LanguageCode,
   text: string,
   guidance?: { documents: string[]; steps: string[] } | null
 ): string {
   const parts: string[] = [];
   if (text.trim()) parts.push(text.trim());
   if (guidance?.documents?.length) {
-    parts.push(`Required documents: ${guidance.documents.join(". ")}.`);
+    parts.push(`${translate(language, "required_documents")}: ${guidance.documents.join(". ")}.`);
   }
   if (guidance?.steps?.length) {
-    parts.push(`Steps: ${guidance.steps.join(". ")}.`);
+    parts.push(`${translate(language, "steps")}: ${guidance.steps.join(". ")}.`);
   }
   return parts.join(" ");
 }

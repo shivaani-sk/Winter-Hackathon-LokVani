@@ -26,10 +26,15 @@ Messages are in English. The frontend can translate by `code`.
   "success": true,
   "services": [
     {"id": "income_certificate", "name": "Income Certificate", "department": "Revenue Department",
-     "state": "Tamil Nadu", "service_code": "REV-103", "verified": false}
+     "state": "Tamil Nadu", "service_code": "REV-103", "verified": false,
+     "intro": "Here is what you need...", "guidance": {"documents": ["..."], "steps": ["..."]},
+     "document_labels": {"photo": "Photo of the applicant"}}
   ]
 }
 ```
+
+`language` can be `en`, `ta`, `te`, `kn`, `ml`, `hi` or `bn`. Anything else returns English. The website uses `intro`,
+`guidance` and `document_labels` to redraw earlier answers when the user changes language.
 
 ## POST /api/v1/documents/upload
 

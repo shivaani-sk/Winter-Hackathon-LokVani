@@ -1,5 +1,6 @@
 """Connects Person 3's guidance to Person 2's GuidanceProvider interface."""
 import re
+import unicodedata
 from typing import Any
 
 from app.services.guidance_interface import GuidanceProvider, GuidanceResult, GuidanceSource
@@ -8,13 +9,16 @@ from .guidance import get_guidance
 
 INTENT_PATTERNS = {
     "income_certificate": re.compile(
-        r"income\s+certificate|rev-?103|வருமான\S*\s*சான்|आय\s+(?:का\s+)?प्रमाण|আয়ের?\s*(?:সনদ|শংসাপত্র|সার্টিফিকেট)",
+        r"income\s+certificate|rev-?103|வருமான\S*\s*சான்|आय\s+(?:का\s+)?प्रमाण|আয়ের?\s*(?:সনদ|শংসাপত্র|সার্টিফিকেট)"
+        r"|ఆదాయ\S*\s*(?:ధృవీకరణ|ధ్రువీకరణ|సర్టిఫికె)|ಆದಾಯ\S*\s*(?:ಪ್ರಮಾಣ|ಸರ್ಟಿಫಿಕೇ)|വരുമാന\S*\s*സർട്ടിഫിക്ക",
         re.IGNORECASE,
     ),
 }
 
 
 def detect_intent(text: str) -> str | None:
+    # The same Bengali letter can be typed as one character or two.
+    text = unicodedata.normalize("NFC", text)
     for intent, pattern in INTENT_PATTERNS.items():
         if pattern.search(text):
             return intent

@@ -4,7 +4,16 @@ from functools import lru_cache
 from pathlib import Path
 
 DATA_FILE = Path(__file__).parent / "data" / "services.json"
-LANGUAGES = ("en", "ta")
+OPTIONAL = {
+    "en": "optional",
+    "ta": "விருப்பத்தேர்வு",
+    "te": "ఐచ్ఛికం",
+    "kn": "ಐಚ್ಛಿಕ",
+    "ml": "നിർബന്ധമില്ല",
+    "hi": "वैकल्पिक",
+    "bn": "ঐচ্ছিক",
+}
+LANGUAGES = tuple(OPTIONAL)
 
 
 @lru_cache(maxsize=1)
@@ -29,6 +38,16 @@ def get_service(service_id: str) -> dict | None:
     return _services().get(service_id)
 
 
+def guidance_text(service: dict, lang: str) -> dict[str, list[str]]:
+    return {
+        "documents": [
+            d["label"][lang] if d["required"] else f"{d['label'][lang]} ({OPTIONAL[lang]})"
+            for d in service["documents"]
+        ],
+        "steps": [step[lang] for step in service["steps"]],
+    }
+
+
 def list_services(language: str = "en") -> list[dict]:
     lang = pick_language(language)
     return [
@@ -39,6 +58,10 @@ def list_services(language: str = "en") -> list[dict]:
             "state": s["state"],
             "service_code": s["service_code"],
             "verified": is_verified(s),
+            # Lets the website redraw earlier answers when the language changes.
+            "intro": s["intro"][lang],
+            "guidance": guidance_text(s, lang),
+            "document_labels": {d["id"]: d["label"][lang] for d in s["documents"]},
         }
         for s in _services().values()
     ]

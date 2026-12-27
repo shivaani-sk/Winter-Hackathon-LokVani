@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import ChatComposer from "../components/ChatComposer.tsx";
 import DocumentsPanel from "../components/DocumentsPanel.tsx";
+import LanguagePicker from "../components/LanguagePicker.tsx";
 import MessageBubble, { type ChatMessage } from "../components/MessageBubble.tsx";
 import FloatingWidget from "../extension/FloatingWidget.tsx";
 import "../extension/widget.css";
+import { useText, type TextKey } from "../i18n.ts";
 import {
   checkHealth,
-  getFriendlyErrorMessage,
+  errorText,
   getServices,
   sendChatMessage,
   sendVoiceMessage,
@@ -17,6 +19,7 @@ import {
   extractAndRewriteDocument,
   validateUploadFile,
 } from "../utils/chatUpload.ts";
+import { displayMessage } from "../utils/displayMessage.ts";
 import {
   buildSpeechContent,
   speakText,
@@ -28,18 +31,11 @@ interface Talk {
   messages: ChatMessage[];
 }
 
-const LANGUAGES: { code: LanguageCode; label: string }[] = [
-  { code: "en", label: "English" },
-  { code: "ta", label: "தமிழ்" },
-  { code: "hi", label: "हिन्दी" },
-  { code: "bn", label: "বাংলা" },
-];
-
-const STARTER_PROMPTS = [
-  "I need an income certificate",
-  "What documents do I need for an income certificate?",
-  "How do I apply at an e-Sevai centre?",
-  "How can I check my application status?",
+const STARTER_PROMPTS: TextKey[] = [
+  "prompt_need",
+  "prompt_documents",
+  "prompt_apply",
+  "prompt_status",
 ];
 
 function createSessionId(): string {
@@ -51,30 +47,35 @@ function createSessionId(): string {
 
 export default function Chat({
   user,
+  language,
+  onLanguageChange,
   onLogout,
 }: {
   user: string;
+  language: LanguageCode;
+  onLanguageChange: (language: LanguageCode) => void;
   onLogout: () => void;
 }) {
+  const t = useText();
   const [talks, setTalks] = useState<Talk[]>(() => [
     { id: createSessionId(), messages: [] },
   ]);
   const [active, setActive] = useState(() => talks[0].id);
   const [text, setText] = useState("");
-  const [language, setLanguage] = useState<LanguageCode>("en");
   const [busy, setBusy] = useState(false);
-  const [busyLabel, setBusyLabel] = useState("Checking…");
-  const [voiceError, setVoiceError] = useState("");
+  const [busyLabel, setBusyLabel] = useState<TextKey>("checking");
+  const [voiceError, setVoiceError] = useState<TextKey | "">("");
   const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
-  const [speechError, setSpeechError] = useState<{ index: number; message: string } | null>(null);
+  const [speechError, setSpeechError] = useState<{ index: number; message: TextKey } | null>(null);
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [servicesLoaded, setServicesLoaded] = useState(false);
   const [widgetOpen, setWidgetOpen] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
-  const activeTalk = talks.find((t) => t.id === active) ?? talks[0];
-  const messages = activeTalk.messages;
+  const activeTalk = talks.find((talk) => talk.id === active) ?? talks[0];
+  const show = (m: ChatMessage) => displayMessage(m, language, services);
+  const messages = activeTalk.messages.map(show);
   const userInitial = (user.trim()[0] ?? "U").toUpperCase();
 
   useEffect(() => {
@@ -114,7 +115,9 @@ export default function Chat({
 
   const add = (id: string, m: ChatMessage) =>
     setTalks((all) =>
-      all.map((t) => (t.id === id ? { ...t, messages: [...t.messages, m] } : t))
+      all.map((talk) =>
+        talk.id === id ? { ...talk, messages: [...talk.messages, m] } : talk
+      )
     );
 
   function resetSpeechState() {
@@ -129,7 +132,7 @@ export default function Chat({
   }
 
   function changeLanguage(next: LanguageCode) {
-    setLanguage(next);
+    onLanguageChange(next);
     resetSpeechState();
   }
 
@@ -149,7 +152,7 @@ export default function Chat({
       return;
     }
 
-    const content = buildSpeechContent(msg.text, msg.guidance);
+    const content = buildSpeechContent(language, msg.text, msg.guidance);
     setSpeechError(null);
     const started = speakText(content, language, {
       onStart: () => setSpeakingIndex(index),
@@ -169,7 +172,7 @@ export default function Chat({
     setVoiceError("");
     add(id, { from: "you", text: message });
     setText("");
-    setBusyLabel("Checking…");
+    setBusyLabel("checking");
     setBusy(true);
     try {
       const data = await sendChatMessage({
@@ -180,7 +183,10 @@ export default function Chat({
       setBackendOnline(true);
       add(id, {
         from: "lokvani",
-        text: data.response || "Here is the guidance I found.",
+        text: data.response,
+        textKey: data.response ? undefined : "found_guidance",
+        fromDataset: true,
+        introOnly: data.provider === "guidance",
         intent: data.intent,
         guidance: data.guidance,
         sources: Array.isArray(data.sources) ? data.sources : [],
@@ -189,10 +195,8 @@ export default function Chat({
     } catch (err) {
       add(id, {
         from: "lokvani",
-        text: getFriendlyErrorMessage(
-          err,
-          "I couldn’t get a response from the assistant. Please try again."
-        ),
+        text: "",
+          textKey: errorText(err, "err_chat"),
         isError: true,
       });
     } finally {
@@ -212,10 +216,11 @@ export default function Chat({
     setVoiceError("");
     add(id, {
       from: "you",
-      text: "Uploaded a document to read and rewrite in my selected language.",
+      text: "",
+        textKey: "you_uploaded",
       fileName: file.name,
     });
-    setBusyLabel("Reading document…");
+    setBusyLabel("reading_document");
     setBusy(true);
 
     try {
@@ -226,14 +231,7 @@ export default function Chat({
       });
       add(id, {
         from: "lokvani",
-        text: result.text,
-        intent: result.intent,
-        guidance: result.guidance,
-        sources: result.sources,
-        verified: result.verified,
-        extractedText: result.extractedText,
-        documentType: result.documentType,
-        isError: result.isError,
+        ...result,
       });
     } finally {
       setBusy(false);
@@ -244,8 +242,8 @@ export default function Chat({
     if (busy) return;
     const id = activeTalk.id;
     setVoiceError("");
-    add(id, { from: "you", text: "Sent a voice question", isVoice: true });
-    setBusyLabel("Listening & replying…");
+    add(id, { from: "you", text: "", textKey: "you_voice", isVoice: true });
+    setBusyLabel("listening");
     setBusy(true);
     try {
       const data = await sendVoiceMessage(audio, language, id);
@@ -255,12 +253,14 @@ export default function Chat({
         (data.audio_base64
           ? `data:audio/wav;base64,${data.audio_base64}`
           : undefined);
-      const replyText = data.transcript
-        ? `Heard: “${data.transcript}”\n\n${data.response ?? ""}`.trim()
-        : data.response || "Voice response received.";
+      const replyText = [data.transcript && `🎤 “${data.transcript}”`, data.response]
+        .filter(Boolean)
+        .join("\n\n");
       add(id, {
         from: "lokvani",
         text: replyText,
+        textKey: replyText ? undefined : "voice_received",
+        fromDataset: true,
         intent: data.intent,
         guidance: data.guidance,
         sources: Array.isArray(data.sources) ? data.sources : [],
@@ -270,10 +270,8 @@ export default function Chat({
     } catch (err) {
       add(id, {
         from: "lokvani",
-        text: getFriendlyErrorMessage(
-          err,
-          "Voice endpoint isn’t available yet. Try typing your question instead."
-        ),
+        text: "",
+          textKey: errorText(err, "err_voice"),
         isError: true,
       });
     } finally {
@@ -283,7 +281,7 @@ export default function Chat({
 
   return (
     <div className="shell">
-      <nav className="sidebar" aria-label="Conversations">
+      <nav className="sidebar" aria-label={t("conversations")}>
         <div className="sidebar-brand">
           <span className="brand-icon brand-icon-sm" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -299,20 +297,21 @@ export default function Chat({
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
           </svg>
-          <span>New chat</span>
+          <span>{t("new_chat")}</span>
         </button>
 
-        <div className="talk-section-label">Conversations</div>
+        <div className="talk-section-label">{t("conversations")}</div>
         <div className="talk-list">
-          {talks.map((t) => {
-            const title = t.messages[0]?.fileName ?? t.messages[0]?.text ?? "Empty chat";
-            const isActive = t.id === activeTalk.id;
+          {talks.map((talk) => {
+            const first = talk.messages[0];
+            const title = first ? (first.fileName ?? show(first).text) : t("empty_chat");
+            const isActive = talk.id === activeTalk.id;
             return (
               <button
-                key={t.id}
+                key={talk.id}
                 type="button"
                 className={isActive ? "talk on" : "talk"}
-                onClick={() => selectTalk(t.id)}
+                onClick={() => selectTalk(talk.id)}
                 title={title}
               >
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -335,14 +334,14 @@ export default function Chat({
             type="button"
             className="btn-signout"
             onClick={onLogout}
-            aria-label={`Sign out, ${user}`}
+            aria-label={`${t("sign_out")}, ${user}`}
           >
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
               <polyline points="16 17 21 12 16 7" />
               <line x1="21" y1="12" x2="9" y2="12" />
             </svg>
-            <span>Sign out</span>
+            <span>{t("sign_out")}</span>
           </button>
         </div>
       </nav>
@@ -351,7 +350,7 @@ export default function Chat({
         <header className="chat-header">
           <div className="chat-header-title">
             <div className="chat-header-row">
-              <h1>Ask about a public service</h1>
+              <h1>{t("chat_title")}</h1>
               <span
                 className={
                   backendOnline === true
@@ -362,21 +361,21 @@ export default function Chat({
                 }
                 title={
                   backendOnline === true
-                    ? "Connected to LokVani backend"
+                    ? t("api_ready_hint")
                     : backendOnline === false
-                      ? "Backend /api/v1/health is offline or not running yet"
-                      : "Checking backend connection"
+                      ? t("api_offline_hint")
+                      : t("connecting_hint")
                 }
               >
                 <span className="health-dot" aria-hidden="true" />
                 {backendOnline === true
-                  ? "API ready"
+                  ? t("api_ready")
                   : backendOnline === false
-                    ? "Chat API offline"
-                    : "Connecting"}
+                    ? t("api_offline")
+                    : t("connecting")}
               </span>
             </div>
-            <p>Ask by text, voice, or upload a file (+) to read &amp; rewrite it.</p>
+            <p>{t("chat_subtitle")}</p>
           </div>
           <div className="chat-header-actions">
             <button
@@ -390,34 +389,17 @@ export default function Chat({
             setWidgetOpen((open) => !open);
             }
 }}              aria-pressed={widgetOpen}
-              aria-label={widgetOpen ? "Close floating widget" : "Open floating mini widget"}
-              title={widgetOpen ? "Close mini widget" : "Pop out mini chat widget"}
+              aria-label={t(widgetOpen ? "close_widget" : "open_widget")}
+              title={t(widgetOpen ? "close_widget" : "open_widget")}
             >
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.95" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="3" y="4" width="18" height="16" rx="2.5" />
                 <rect x="11" y="11" width="7" height="6" rx="1" fill="currentColor" fillOpacity="0.18" />
               </svg>
-              <span>Widget</span>
+              <span>{t("widget")}</span>
             </button>
 
-            <label className="lang-picker">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M2 12h20" />
-                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-              </svg>
-              <select
-                aria-label="Language"
-                value={language}
-                onChange={(e) => changeLanguage(e.target.value as LanguageCode)}
-              >
-                {LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <LanguagePicker language={language} onChange={changeLanguage} />
           </div>
         </header>
 
@@ -431,18 +413,18 @@ export default function Chat({
                   <path d="M8.5 14.5h4.5" />
                 </svg>
               </span>
-              <h2>How can LokVani help today?</h2>
-              <p>Try “I need an income certificate”, use the mic, or tap + to upload a file.</p>
+              <h2>{t("empty_heading")}</h2>
+              <p>{t("empty_text")}</p>
               <div className="prompt-grid">
                 {STARTER_PROMPTS.map((prompt) => (
                   <button
                     key={prompt}
                     type="button"
                     className="prompt-chip"
-                    onClick={() => void askQuestion(prompt)}
+                    onClick={() => void askQuestion(t(prompt))}
                     disabled={busy}
                   >
-                    <span>{prompt}</span>
+                    <span>{t(prompt)}</span>
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M5 12h14" />
                       <path d="m13 6 6 6-6 6" />
@@ -474,13 +456,13 @@ export default function Chat({
                   <span className="msg-avatar" aria-hidden="true">
                     L
                   </span>
-                  <div className="msg-bubble lokvani typing-bubble" aria-label={busyLabel}>
+                  <div className="msg-bubble lokvani typing-bubble" aria-label={t(busyLabel)}>
                     <span className="typing-dots" aria-hidden="true">
                       <span />
                       <span />
                       <span />
                     </span>
-                    <span className="typing-text">{busyLabel}</span>
+                    <span className="typing-text">{t(busyLabel)}</span>
                   </div>
                 </div>
               )}

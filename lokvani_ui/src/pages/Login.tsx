@@ -1,25 +1,38 @@
 import { useState, type FormEvent } from "react";
+import LanguagePicker from "../components/LanguagePicker.tsx";
+import { useText, type TextKey } from "../i18n.ts";
+import type { LanguageCode } from "../services/api.ts";
 
 const GREETINGS = [
   { lang: "hi", label: "हिन्दी", text: "आपकी भाषा में मदद" },
   { lang: "ta", label: "தமிழ்", text: "உங்கள் மொழியில் உதவி" },
+  { lang: "te", label: "తెలుగు", text: "మీ భాషలో సహాయం" },
+  { lang: "kn", label: "ಕನ್ನಡ", text: "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಸಹಾಯ" },
+  { lang: "ml", label: "മലയാളം", text: "നിങ്ങളുടെ ഭാഷയിൽ സഹായം" },
   { lang: "bn", label: "বাংলা", text: "আপনার ভাষায় সাহায্য" },
 ];
 
-export default function Login({ onLogin }: { onLogin: (name: string) => void }) {
+interface LoginProps {
+  language: LanguageCode;
+  onLanguageChange: (language: LanguageCode) => void;
+  onLogin: (name: string) => void;
+}
+
+export default function Login({ language, onLanguageChange, onLogin }: LoginProps) {
+  const t = useText();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<TextKey | "">("");
 
   function submit(e: FormEvent) {
     e.preventDefault();
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
-      return setError("Please enter your email address.");
+      return setError("err_email");
     }
     if (password.length < 6) {
-      return setError("Use at least 6 characters for the password.");
+      return setError("err_password");
     }
     setError("");
     onLogin(trimmedEmail.split("@")[0]); // demo only: nothing is checked or stored
@@ -38,16 +51,15 @@ export default function Login({ onLogin }: { onLogin: (name: string) => void }) 
                 <path d="M8.5 14.5h4.5" />
               </svg>
             </span>
-            <span className="brand-pill">Civic Guidance Assistant</span>
+            <span className="brand-pill">{t("pill")}</span>
           </div>
 
           <h1 className="brand-title">LokVani</h1>
           <p className="brand-subtitle">
-            Public services, in your language. Step-by-step help for certificates,
-            applications, and everyday civic tasks.
+            {t("subtitle")}
           </p>
 
-          <ul className="greeting-list" aria-label="Supported languages">
+          <ul className="greeting-list" aria-label={t("supported_languages")}>
             {GREETINGS.map((g) => (
               <li key={g.lang} className="greeting-card" lang={g.lang}>
                 <span className="greeting-label">{g.label}</span>
@@ -59,14 +71,17 @@ export default function Login({ onLogin }: { onLogin: (name: string) => void }) 
       </section>
 
       <section className="auth-panel">
+        <div className="auth-language">
+          <LanguagePicker language={language} onChange={onLanguageChange} />
+        </div>
         <form className="auth-card" onSubmit={submit} noValidate>
           <div className="auth-header">
-            <h2>Sign in</h2>
-            <p>Access your LokVani workspace to ask questions and review steps.</p>
+            <h2>{t("sign_in")}</h2>
+            <p>{t("sign_in_intro")}</p>
           </div>
 
           <div className="field">
-            <label htmlFor="login-email">Email</label>
+            <label htmlFor="login-email">{t("email")}</label>
             <input
               id="login-email"
               type="email"
@@ -82,14 +97,14 @@ export default function Login({ onLogin }: { onLogin: (name: string) => void }) 
           </div>
 
           <div className="field">
-            <label htmlFor="login-password">Password</label>
+            <label htmlFor="login-password">{t("password")}</label>
             <div className="password-wrap">
               <input
                 id="login-password"
                 type={showPassword ? "text" : "password"}
                 required
                 autoComplete="current-password"
-                placeholder="At least 6 characters"
+                placeholder={t("password_hint")}
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -100,21 +115,21 @@ export default function Login({ onLogin }: { onLogin: (name: string) => void }) 
                 type="button"
                 className="ghost-toggle"
                 onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={t(showPassword ? "hide_password" : "show_password")}
               >
-                {showPassword ? "Hide" : "Show"}
+                {t(showPassword ? "hide" : "show")}
               </button>
             </div>
           </div>
 
           {error && (
             <p className="error-banner" role="alert">
-              {error}
+              {t(error)}
             </p>
           )}
 
           <button type="submit" className="btn-primary btn-full">
-            <span>Sign in</span>
+            <span>{t("sign_in")}</span>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="m13 6 6 6-6 6" />
@@ -123,7 +138,7 @@ export default function Login({ onLogin }: { onLogin: (name: string) => void }) 
 
           <p className="demo-note">
             <span className="dot" aria-hidden="true" />
-            Demo sign-in. Don’t use a real password.
+            {t("demo_note")}
           </p>
         </form>
       </section>
