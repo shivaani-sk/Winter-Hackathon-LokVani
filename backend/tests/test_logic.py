@@ -182,6 +182,17 @@ def test_unreadable_files(data, status, code):
     assert (response.status_code, response.json()["error"]["code"]) == (status, code)
 
 
+def test_large_photo_is_shrunk_and_large_png_is_refused(monkeypatch):
+    sizes = []
+    monkeypatch.setattr(document_ai, "_ocr", lambda image: sizes.append(image.size) or "Hello there")
+    for kind in ("JPEG", "PNG"):
+        buffer = io.BytesIO()
+        Image.new("RGB", (8160, 6120), "white").save(buffer, kind)
+        status = analyze(buffer.getvalue()).status_code
+        assert status == (200 if kind == "JPEG" else 413)
+    assert max(sizes[0]) == document_ai.MAX_SIDE
+
+
 def test_missing_ocr_program(monkeypatch):
     def missing(*_):
         raise document_ai.pytesseract.TesseractNotFoundError()

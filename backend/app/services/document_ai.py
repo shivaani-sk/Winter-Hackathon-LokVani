@@ -13,9 +13,9 @@ from PIL import Image, ImageOps
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_PAGES = 5
-MAX_PIXELS = 50_000_000
+MAX_PIXELS = 25_000_000  # after shrinking JPEGs, which keeps memory low
 MAX_SIDE = 2500
-OCR_TIMEOUT = 30
+OCR_TIMEOUT = 120  # free servers are slow
 WANTED_OCR_LANGUAGES = ("eng", "tam")
 
 # On Windows, Tesseract is often not on PATH. Set TESSERACT_CMD to tesseract.exe.
@@ -23,6 +23,7 @@ if os.getenv("TESSERACT_CMD"):
     pytesseract.pytesseract.tesseract_cmd = os.environ["TESSERACT_CMD"]
 
 _pdf_lock = threading.Lock()  # pdfium is not thread-safe
+_read_lock = threading.Lock()  # one document at a time, to limit memory
 
 
 class DocumentError(Exception):
@@ -60,14 +61,15 @@ def _ocr(image: Image.Image) -> str:
 def _read_image(data: bytes) -> str:
     try:
         with Image.open(io.BytesIO(data), formats=("JPEG", "PNG")) as image:
+            image.draft("RGB", (MAX_SIDE, MAX_SIDE))  # decodes big JPEG photos at a smaller size
             if image.width * image.height > MAX_PIXELS:
                 raise DocumentError(413, "IMAGE_TOO_LARGE", "This image has too many pixels.")
+            image.thumbnail((MAX_SIDE, MAX_SIDE))
             image = ImageOps.exif_transpose(image).convert("RGB")
     except DocumentError:
         raise
     except Exception:
         raise DocumentError(422, "FILE_DAMAGED", "This image could not be opened.")
-    image.thumbnail((MAX_SIDE, MAX_SIDE))
     return _ocr(image)
 
 
@@ -192,7 +194,8 @@ def find_name(text: str, document_type: str) -> tuple[str | None, str | None]:
 
 
 def analyze_document(data: bytes) -> dict:
-    text = extract_text(data)
+    with _read_lock:
+        text = extract_text(data)
     kind = detect_document_type(text)
     name, role = find_name(text, kind)
     return {"document_type": kind, "name": name, "name_role": role, "text": mask_sensitive(text)}
