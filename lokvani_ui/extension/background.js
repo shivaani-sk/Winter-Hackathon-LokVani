@@ -10,7 +10,10 @@ const LOKVANI_ORIGINS = [
 
 // Tracks tabs where the user explicitly clicked Close so auto-open respects them
 // until they click the toolbar icon or close the tab.
-const closedTabs = new Set();
+// Remembers that the user closed the widget, across all tabs.
+const setDismissed = (value) => chrome.storage.local.set({ lvDismissed: value });
+const isDismissed = async () =>
+  Boolean((await chrome.storage.local.get("lvDismissed")).lvDismissed);
 
 function isInjectableUrl(url) {
   return Boolean(url && (url.startsWith("http://") || url.startsWith("https://")));
@@ -30,12 +33,8 @@ async function sendToTab(tabId, message) {
   try {
     await chrome.tabs.sendMessage(tabId, message);
   } catch {
-    // Content script wasn't injected yet (e.g. tab existed before extension load)
     try {
-      await chrome.scripting.executeScript({
-        target: { tabId },
-        files: ["content.js"],
-      });
+      await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
       await chrome.tabs.sendMessage(tabId, message);
     } catch {
       // Restricted browser pages (chrome://, Chrome Web Store, etc.)
@@ -43,16 +42,16 @@ async function sendToTab(tabId, message) {
   }
 }
 
-// 1. Toolbar icon click toggles the floating widget on the active tab
+// 1. Toolbar icon click toggles the widget and allows auto-open again
 chrome.action.onClicked.addListener(async (tab) => {
   if (!tab?.id || !isInjectableUrl(tab.url)) return;
-  closedTabs.delete(tab.id);
+  await setDismissed(false);
   await sendToTab(tab.id, { type: "LOKVANI_TOGGLE_WIDGET" });
 });
 
-// 2. Switching tabs while LokVani website is open opens the floating widget
+// 2. Switching tabs while the LokVani website is open
 chrome.tabs.onActivated.addListener(async ({ tabId }) => {
-  if (closedTabs.has(tabId)) return;
+  if (await isDismissed()) return;
   try {
     const tab = await chrome.tabs.get(tabId);
     if (!isInjectableUrl(tab.url) || isLokvaniUrl(tab.url)) return;
@@ -64,18 +63,14 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
   }
 });
 
-// 3. Navigating to another page in a tab while LokVani website is open
+// 3. Navigating to another page while the LokVani website is open
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   if (changeInfo.status !== "complete") return;
-  if (closedTabs.has(tabId)) return;
+  if (await isDismissed()) return;
   if (!isInjectableUrl(tab.url) || isLokvaniUrl(tab.url)) return;
   if (await isLokvaniSiteOpen()) {
     await sendToTab(tabId, { type: "LOKVANI_OPEN_WIDGET" });
   }
-});
-
-chrome.tabs.onRemoved.addListener((tabId) => {
-  closedTabs.delete(tabId);
 });
 
 function base64ToBlob(base64, contentType) {
@@ -87,9 +82,9 @@ function base64ToBlob(base64, contentType) {
   return new Blob([bytes], { type: contentType });
 }
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === "LOKVANI_WIDGET_CLOSED") {
-    if (sender.tab?.id) closedTabs.add(sender.tab.id);
+    setDismissed(true);    
     return false;
   }
 

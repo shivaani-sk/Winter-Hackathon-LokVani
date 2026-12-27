@@ -173,4 +173,18 @@ if (!window.__LOKVANI_WIDGET_BOOTSTRAPPED__) {
   void chrome.storage.local.get("lvOpen").then((saved) => {
     if (saved.lvOpen) void mountWidget();
   });
+    // Lets the LokVani website's Widget button control the extension widget
+  if (["http://localhost:5173", "http://127.0.0.1:5173"].includes(window.location.origin)) {
+    document.documentElement.dataset.lokvaniExtension = "1";
+        const hide = document.createElement("style");
+    hide.textContent = ".lv-widget { display: none !important; }";
+    document.head.appendChild(hide);
+    window.addEventListener("message", (event) => {
+      if (event.source !== window || event.data?.type !== "LOKVANI_SITE_TOGGLE") return;
+      const open = !isMounted();
+      void chrome.storage.local.set({ lvOpen: open, lvDismissed: !open });
+      if (open) void mountWidget();
+      else unmountWidget(false);
+    });
+  }
 }

@@ -382,8 +382,14 @@ export default function Chat({
             <button
               type="button"
               className={widgetOpen ? "btn-widget-toggle active" : "btn-widget-toggle"}
-              onClick={() => setWidgetOpen((open) => !open)}
-              aria-pressed={widgetOpen}
+          onClick={() => {
+            if (document.documentElement.dataset.lokvaniExtension) {
+            setWidgetOpen(false);
+            window.postMessage({ type: "LOKVANI_SITE_TOGGLE" }, window.location.origin);
+            } else {
+            setWidgetOpen((open) => !open);
+            }
+}}              aria-pressed={widgetOpen}
               aria-label={widgetOpen ? "Close floating widget" : "Open floating mini widget"}
               title={widgetOpen ? "Close mini widget" : "Pop out mini chat widget"}
             >
