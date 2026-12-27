@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import ChatComposer from "../components/ChatComposer.tsx";
 import MessageBubble, { type ChatMessage } from "../components/MessageBubble.tsx";
+import { LANGUAGES, LanguageContext, translate, type TextKey } from "../i18n.ts";
 import {
   checkHealth,
-  getFriendlyErrorMessage,
-  sendChatMessage,
+  errorText,
+  getServices,
   sendVoiceMessage,
+  streamChatMessage,
   type LanguageCode,
+  type ServiceItem,
 } from "../services/api.ts";
 import {
   extractAndRewriteDocument,
   validateUploadFile,
 } from "../utils/chatUpload.ts";
+import { displayMessage } from "../utils/displayMessage.ts";
 import {
   buildSpeechContent,
   speakText,
@@ -267,38 +271,81 @@ export default function FloatingWidget({
     setVoiceError("");
     setMessages((all) => [...all, { from: "you", text: message }]);
     setText("");
-    setBusyLabel("Checking…");
+    setBusyLabel("checking");
     setBusy(true);
+    let streamStarted = false;
     try {
-      const data = await sendChatMessage({
-        message,
-        language,
-        session_id: sessionId,
-      });
+      const data = await streamChatMessage(
+        {
+          message,
+          language,
+          session_id: sessionId,
+        },
+        {
+          onChunk: (partialText) => {
+            if (!streamStarted) {
+              streamStarted = true;
+              setBusy(false);
+              setMessages((all) => [
+                ...all,
+                { from: "lokvani", text: partialText, isStreaming: true },
+              ]);
+            } else {
+              setMessages((all) => {
+                if (!all.length) return all;
+                const copy = [...all];
+                copy[copy.length - 1] = {
+                  ...copy[copy.length - 1],
+                  text: partialText,
+                  isStreaming: true,
+                };
+                return copy;
+              });
+            }
+          },
+        }
+      );
       setBackendOnline(true);
-      setMessages((all) => [
-        ...all,
-        {
-          from: "lokvani",
-          text: data.response || "Here is the guidance I found.",
-          intent: data.intent,
-          guidance: data.guidance,
-          sources: Array.isArray(data.sources) ? data.sources : [],
-          verified: data.verified,
-        },
-      ]);
+      const finalMsg: ChatMessage = {
+        from: "lokvani",
+        text: data.response,
+        textKey: data.response ? undefined : "found_guidance",
+        fromDataset: true,
+        introOnly: data.provider === "guidance",
+        intent: data.intent,
+        guidance: data.guidance,
+        sources: Array.isArray(data.sources) ? data.sources : [],
+        verified: data.verified,
+        isStreaming: false,
+      };
+      if (streamStarted) {
+        setMessages((all) => {
+          if (!all.length) return [finalMsg];
+          const copy = [...all];
+          copy[copy.length - 1] = finalMsg;
+          return copy;
+        });
+      } else {
+        setMessages((all) => [...all, finalMsg]);
+      }
     } catch (err) {
-      setMessages((all) => [
-        ...all,
-        {
-          from: "lokvani",
-          text: getFriendlyErrorMessage(
-            err,
-            "I couldn’t reach the LokVani backend. Check that it’s running."
-          ),
-          isError: true,
-        },
-      ]);
+      const errMsg: ChatMessage = {
+        from: "lokvani",
+        text: "",
+        textKey: errorText(err, "err_chat"),
+        isError: true,
+        isStreaming: false,
+      };
+      if (streamStarted) {
+        setMessages((all) => {
+          if (!all.length) return [errMsg];
+          const copy = [...all];
+          copy[copy.length - 1] = errMsg;
+          return copy;
+        });
+      } else {
+        setMessages((all) => [...all, errMsg]);
+      }
     } finally {
       setBusy(false);
     }

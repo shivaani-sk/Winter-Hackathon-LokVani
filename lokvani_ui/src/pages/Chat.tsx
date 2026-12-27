@@ -1,22 +1,37 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import {
+  ArrowRight,
+  LogOut,
+  MessageSquare,
+  MessageSquareText,
+  PanelBottomOpen,
+  Plus,
+  ScanLine,
+} from "lucide-react";
 import ChatComposer from "../components/ChatComposer.tsx";
 import DocumentsPanel from "../components/DocumentsPanel.tsx";
+import LanguagePicker from "../components/LanguagePicker.tsx";
 import MessageBubble, { type ChatMessage } from "../components/MessageBubble.tsx";
+import SettingsMenu from "../components/SettingsMenu.tsx";
 import FloatingWidget from "../extension/FloatingWidget.tsx";
 import "../extension/widget.css";
+import { useText, type TextKey } from "../i18n.ts";
 import {
   checkHealth,
-  getFriendlyErrorMessage,
+  errorText,
   getServices,
-  sendChatMessage,
   sendVoiceMessage,
+  streamChatMessage,
   type LanguageCode,
   type ServiceItem,
 } from "../services/api.ts";
+import type { ThemeMode } from "../theme.ts";
 import {
   extractAndRewriteDocument,
   validateUploadFile,
 } from "../utils/chatUpload.ts";
+import { displayMessage } from "../utils/displayMessage.ts";
 import {
   buildSpeechContent,
   speakText,
@@ -51,40 +66,53 @@ function createSessionId(): string {
 
 export default function Chat({
   user,
+  language,
+  onLanguageChange,
+  theme,
+  onThemeChange,
   onLogout,
 }: {
   user: string;
+  language: LanguageCode;
+  onLanguageChange: (language: LanguageCode) => void;
+  theme: ThemeMode;
+  onThemeChange: (mode: ThemeMode) => void;
   onLogout: () => void;
 }) {
+  const t = useText();
   const [talks, setTalks] = useState<Talk[]>(() => [
     { id: createSessionId(), messages: [] },
   ]);
   const [active, setActive] = useState(() => talks[0].id);
   const [text, setText] = useState("");
-  const [language, setLanguage] = useState<LanguageCode>("en");
   const [busy, setBusy] = useState(false);
-  const [busyLabel, setBusyLabel] = useState("Checking…");
-  const [voiceError, setVoiceError] = useState("");
+  const [busyLabel, setBusyLabel] = useState<TextKey>("checking");
+  const [voiceError, setVoiceError] = useState<TextKey | "">("");
   const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
-  const [speechError, setSpeechError] = useState<{ index: number; message: string } | null>(null);
+  const [speechError, setSpeechError] = useState<{ index: number; message: TextKey } | null>(null);
   const [backendOnline, setBackendOnline] = useState<boolean | null>(null);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [servicesLoaded, setServicesLoaded] = useState(false);
   const [widgetOpen, setWidgetOpen] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const streamAbortRef = useRef<AbortController | null>(null);
 
-  const activeTalk = talks.find((t) => t.id === active) ?? talks[0];
-  const messages = activeTalk.messages;
+  const activeTalk = talks.find((talk) => talk.id === active) ?? talks[0];
+  const show = (m: ChatMessage) => displayMessage(m, language, services);
+  const messages = activeTalk.messages.map(show);
   const userInitial = (user.trim()[0] ?? "U").toUpperCase();
+  const isStreamingAny = activeTalk.messages.some((m) => m.isStreaming);
 
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, busy]);
+  }, [messages.length, busy, isStreamingAny]);
 
-  // Cancel speech when switching chats, languages, or unmounting
   useEffect(() => {
     stopSpeaking();
-    return () => stopSpeaking();
+    return () => {
+      stopSpeaking();
+      streamAbortRef.current?.abort();
+    };
   }, [activeTalk.id, language]);
 
   useEffect(() => {
@@ -114,7 +142,19 @@ export default function Chat({
 
   const add = (id: string, m: ChatMessage) =>
     setTalks((all) =>
-      all.map((t) => (t.id === id ? { ...t, messages: [...t.messages, m] } : t))
+      all.map((talk) =>
+        talk.id === id ? { ...talk, messages: [...talk.messages, m] } : talk
+      )
+    );
+
+  const updateLast = (id: string, updater: (prev: ChatMessage) => ChatMessage) =>
+    setTalks((all) =>
+      all.map((talk) => {
+        if (talk.id !== id || !talk.messages.length) return talk;
+        const copy = [...talk.messages];
+        copy[copy.length - 1] = updater(copy[copy.length - 1]);
+        return { ...talk, messages: copy };
+      })
     );
 
   function resetSpeechState() {
@@ -124,16 +164,18 @@ export default function Chat({
   }
 
   function selectTalk(id: string) {
+    streamAbortRef.current?.abort();
     setActive(id);
     resetSpeechState();
   }
 
   function changeLanguage(next: LanguageCode) {
-    setLanguage(next);
+    onLanguageChange(next);
     resetSpeechState();
   }
 
   function newChat() {
+    streamAbortRef.current?.abort();
     const id = createSessionId();
     setTalks((all) => [{ id, messages: [] }, ...all]);
     setActive(id);
@@ -169,33 +211,72 @@ export default function Chat({
     setVoiceError("");
     add(id, { from: "you", text: message });
     setText("");
-    setBusyLabel("Checking…");
+    setBusyLabel("checking");
     setBusy(true);
+
+    streamAbortRef.current?.abort();
+    const controller = new AbortController();
+    streamAbortRef.current = controller;
+    let streamStarted = false;
+
     try {
-      const data = await sendChatMessage({
-        message,
-        language,
-        session_id: id,
-      });
+      const data = await streamChatMessage(
+        { message, language, session_id: id },
+        {
+          signal: controller.signal,
+          onChunk: (partialText) => {
+            if (!streamStarted) {
+              streamStarted = true;
+              setBusy(false);
+              add(id, { from: "lokvani", text: partialText, isStreaming: true });
+            } else {
+              updateLast(id, (prev) => ({
+                ...prev,
+                text: partialText,
+                isStreaming: true,
+              }));
+            }
+          },
+        }
+      );
+
       setBackendOnline(true);
-      add(id, {
+      const finalMsg: ChatMessage = {
         from: "lokvani",
-        text: data.response || "Here is the guidance I found.",
+        text: data.response,
+        textKey: data.response ? undefined : "found_guidance",
+        fromDataset: true,
+        introOnly: data.provider === "guidance",
         intent: data.intent,
         guidance: data.guidance,
         sources: Array.isArray(data.sources) ? data.sources : [],
         verified: data.verified,
-      });
+        isStreaming: false,
+      };
+
+      if (streamStarted) {
+        updateLast(id, () => finalMsg);
+      } else {
+        add(id, finalMsg);
+      }
     } catch (err) {
-      add(id, {
+      if (controller.signal.aborted) return;
+      const errMsg: ChatMessage = {
         from: "lokvani",
-        text: getFriendlyErrorMessage(
-          err,
-          "I couldn’t get a response from the assistant. Please try again."
-        ),
+        text: "",
+        textKey: errorText(err, "err_chat"),
         isError: true,
-      });
+        isStreaming: false,
+      };
+      if (streamStarted) {
+        updateLast(id, () => errMsg);
+      } else {
+        add(id, errMsg);
+      }
     } finally {
+      if (streamAbortRef.current === controller) {
+        streamAbortRef.current = null;
+      }
       setBusy(false);
     }
   }

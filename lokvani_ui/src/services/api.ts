@@ -258,6 +258,156 @@ export async function sendChatMessage(
   });
 }
 
+function wait(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal?.aborted) {
+      resolve();
+      return;
+    }
+    const timer = window.setTimeout(resolve, ms);
+    signal?.addEventListener(
+      "abort",
+      () => {
+        window.clearTimeout(timer);
+        resolve();
+      },
+      { once: true }
+    );
+  });
+}
+
+function extractStreamDelta(rawLine: string): string {
+  const trimmed = rawLine.trim();
+  if (!trimmed || trimmed === "[DONE]") return "";
+  try {
+    const parsed = JSON.parse(trimmed) as {
+      delta?: string;
+      token?: string;
+      text?: string;
+      response?: string;
+      reply?: string;
+    };
+    return (
+      parsed.delta ??
+      parsed.token ??
+      parsed.text ??
+      parsed.response ??
+      parsed.reply ??
+      ""
+    );
+  } catch {
+    return trimmed;
+  }
+}
+
+/**
+ * Calls POST /api/v1/assistant/chat and emits progressive text chunks via
+ * `onChunk`. Handles true SSE / chunked text streams from the backend when
+ * available, and falls back smoothly to progressive reveal for standard JSON
+ * responses so the assistant reply streams visibly in both modes.
+ */
+export async function streamChatMessage(
+  payload: ChatRequest,
+  options: {
+    onChunk: (partialText: string) => void;
+    signal?: AbortSignal;
+  }
+): Promise<ChatResponse> {
+  const { onChunk, signal } = options;
+  const response = await doFetch("/api/v1/assistant/chat", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream, application/json",
+    },
+    body: JSON.stringify(payload),
+    signal,
+  });
+
+  if (!response.ok) {
+    throw await parseError(response);
+  }
+
+  const contentType = response.headers.get("content-type") || "";
+  if (contentType.includes("text/event-stream") && response.body) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let accumulated = "";
+    let finalMeta: Partial<ChatResponse> = {};
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() ?? "";
+
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        const payloadText = line.slice(5).trim();
+        if (!payloadText || payloadText === "[DONE]") continue;
+        try {
+          const parsed = JSON.parse(payloadText) as Partial<ChatResponse> & {
+            delta?: string;
+            token?: string;
+            done?: boolean;
+          };
+          if (parsed.delta || parsed.token) {
+            accumulated += parsed.delta ?? parsed.token ?? "";
+            onChunk(accumulated);
+          } else if (typeof parsed.response === "string" && !accumulated) {
+            accumulated = parsed.response;
+            onChunk(accumulated);
+          }
+          if (
+            parsed.intent !== undefined ||
+            parsed.guidance !== undefined ||
+            parsed.sources !== undefined ||
+            parsed.verified !== undefined
+          ) {
+            finalMeta = { ...finalMeta, ...parsed };
+          }
+        } catch {
+          const piece = extractStreamDelta(payloadText);
+          if (piece) {
+            accumulated += piece;
+            onChunk(accumulated);
+          }
+        }
+      }
+    }
+
+    return {
+      success: true,
+      response: accumulated || (finalMeta.response ?? ""),
+      language: finalMeta.language ?? payload.language,
+      intent: finalMeta.intent ?? null,
+      guidance: finalMeta.guidance ?? null,
+      sources: Array.isArray(finalMeta.sources) ? finalMeta.sources : [],
+      verified: Boolean(finalMeta.verified),
+      provider: finalMeta.provider,
+    };
+  }
+
+  // Standard JSON backend response: reveal progressively word-by-word
+  const data = (await response.json()) as ChatResponse;
+  const fullText = data.response ?? "";
+  if (fullText.length > 0 && !signal?.aborted) {
+    const tokens = fullText.match(/\S+\s*/g) ?? [fullText];
+    const stepSize = tokens.length > 90 ? 4 : tokens.length > 45 ? 2 : 1;
+    let built = "";
+    for (let i = 0; i < tokens.length; i += stepSize) {
+      if (signal?.aborted) break;
+      built += tokens.slice(i, i + stepSize).join("");
+      onChunk(built);
+      await wait(stepSize > 2 ? 22 : 28, signal);
+    }
+    onChunk(fullText);
+  }
+  return data;
+}
+
 export async function sendVoiceMessage(
   audio: Blob,
   language: LanguageCode,
