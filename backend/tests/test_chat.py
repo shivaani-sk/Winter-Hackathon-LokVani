@@ -22,7 +22,8 @@ def test_chat_english_success(client: TestClient) -> None:
     assert data["provider"] == "mock-primary"
     assert data["fallback_used"] is False
     assert data["session_id"] == "sess-123"
-    assert len(data["sources"]) >= 1
+    assert data["response"] == data["reply"]
+    assert data["guidance"] is None and data["verified"] is False
 
 
 def test_chat_auto_detects_hindi_and_translates(client: TestClient) -> None:

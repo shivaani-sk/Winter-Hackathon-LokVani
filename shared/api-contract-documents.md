@@ -1,6 +1,6 @@
 # API contract: documents, services and guidance (Person 3)
 
-Proposed text for `shared/api-contract.md`. Agree it with the team before merging.
+Chat, voice and health are in `api-contract.md`.
 
 ## Errors (all documents endpoints)
 
@@ -78,25 +78,3 @@ Response
 - `text` has Aadhaar, PAN, phone, email and other long numbers hidden. Names and addresses are still visible.
 
 Show `possible_mismatch` as something to check, never as an error or a rejection.
-
-## For Person 2
-
-In `main.py`:
-
-```python
-from app.routes import documents, services
-app.include_router(services.router)
-app.include_router(documents.router)
-```
-
-In `routes/chat.py`:
-
-```python
-from app.logic import get_guidance
-result = get_guidance("income_certificate", "ta")
-# {"guidance": {"documents": [...], "steps": [...]}, "sources": [{"title", "url"}], "verified": false, "language": "ta"}
-```
-
-- `guidance` is `null` for an unsupported intent.
-- English and Tamil are built in. Other languages return English with `"language": "en"`, so translate those.
-- Add the packages in `backend/requirements-logic.txt` to `requirements.txt`.

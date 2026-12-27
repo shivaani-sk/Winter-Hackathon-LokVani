@@ -5,7 +5,7 @@ OPTIONAL = {"en": "optional", "ta": "விருப்பத்தேர்வ�
 
 
 def get_guidance(intent: str, language: str = "en") -> dict:
-    """Return guidance, sources, verified and language for one intent.
+    """Return intro, guidance, sources, verified and language for one intent.
 
     `language` in the result is the language of the text. If it differs from
     what the user asked for, the caller should translate the text.
@@ -14,13 +14,14 @@ def get_guidance(intent: str, language: str = "en") -> dict:
     lang = pick_language(language)
     service = get_service(intent)
     if service is None:
-        return {"guidance": None, "sources": [], "verified": False, "language": lang}
+        return {"intro": "", "guidance": None, "sources": [], "verified": False, "language": lang}
 
     documents = [
         d["label"][lang] if d["required"] else f"{d['label'][lang]} ({OPTIONAL[lang]})"
         for d in service["documents"]
     ]
     return {
+        "intro": service["intro"][lang],
         "guidance": {"documents": documents, "steps": [s[lang] for s in service["steps"]]},
         "sources": [dict(s) for s in service["sources"]],
         "verified": is_verified(service),

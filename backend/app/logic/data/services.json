@@ -6,6 +6,10 @@
       "state": "Tamil Nadu",
       "name": {"en": "Income Certificate", "ta": "வருமானச் சான்றிதழ்"},
       "department": {"en": "Revenue Department", "ta": "வருவாய்த் துறை"},
+      "intro": {
+        "en": "Here is what you need for an income certificate in Tamil Nadu.",
+        "ta": "தமிழ்நாட்டில் வருமானச் சான்றிதழ் பெறத் தேவையானவை இதோ."
+      },
       "documents": [
         {"id": "photo", "required": true, "accepts": [],
          "label": {"en": "Photo of the applicant", "ta": "விண்ணப்பதாரரின் புகைப்படம்"}},

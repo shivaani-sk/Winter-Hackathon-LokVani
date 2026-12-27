@@ -1,12 +1,14 @@
 """Chat endpoint for LokVani multilingual public-service assistant."""
 
+from typing import Any
+
 from fastapi import APIRouter
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
+from app.logic.provider import ServiceGuidanceProvider
 from app.schemas.chat import ChatRequest, ChatResponse, ChatSource
 from app.services.ai_provider import build_ai_providers
 from app.services.ai_router import AIRouter
-from app.services.guidance_interface import StubGuidanceProvider
 from app.services.sarvam import SarvamAdapter
 from app.services.translation import TranslationService
 
@@ -18,54 +20,62 @@ SYSTEM_PROMPT = (
 )
 
 
+async def answer(
+    text: str,
+    language: str,
+    settings: Settings,
+    translator: TranslationService,
+    metadata: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Shared by chat and voice: guidance lookup, AI reply and translation."""
+    english_query = await translator.to_english(text=text, source_language=language)
+    result = await ServiceGuidanceProvider().lookup(
+        query=f"{text}\n{english_query}",
+        language=language,
+        metadata=metadata,
+    )
+
+    if result.guidance and settings.ai_mode == "mock":
+        # The mock AI knows nothing about this service, so use the prepared text.
+        reply, provider, fallback_used = result.intro, "guidance", False
+        if result.language != language:
+            reply = await translator.from_english(text=reply, target_language=language)
+    else:
+        primary, backup = build_ai_providers(settings)
+        routed = await AIRouter(primary=primary, backup=backup).generate_reply(
+            prompt=english_query,
+            system_prompt=SYSTEM_PROMPT,
+            context=result.context_text,
+        )
+        reply = await translator.from_english(text=routed.reply, target_language=language)
+        provider, fallback_used = routed.provider, routed.fallback_used
+
+    return {
+        "response": reply,
+        "reply": reply,
+        "language": language,
+        "detected_language": language,
+        "response_language": language,
+        "intent": result.intent,
+        "guidance": result.guidance,
+        "verified": result.verified,
+        "sources": [
+            ChatSource(title=s.title, category=s.category, verified=s.verified, url=s.url)
+            for s in result.sources
+        ],
+        "provider": provider,
+        "fallback_used": fallback_used,
+    }
+
+
 @router.post("/chat", response_model=ChatResponse)
 async def assistant_chat(payload: ChatRequest) -> ChatResponse:
     """Process a multilingual text query through translation, guidance, and AI routing."""
     settings = get_settings()
-    sarvam = SarvamAdapter(settings)
-    translator = TranslationService(sarvam)
-    guidance_provider = StubGuidanceProvider()
-
-    primary, backup = build_ai_providers(settings)
-    ai_router = AIRouter(primary=primary, backup=backup)
-
-    detected_language = await translator.resolve_language(
+    translator = TranslationService(SarvamAdapter(settings))
+    language = await translator.resolve_language(
         text=payload.message,
         requested_language=payload.language,
     )
-    english_query = await translator.to_english(
-        text=payload.message,
-        source_language=detected_language,
-    )
-
-    guidance = await guidance_provider.lookup(
-        query=english_query,
-        language=detected_language,
-        metadata=payload.context,
-    )
-
-    route_result = await ai_router.generate_reply(
-        prompt=english_query,
-        system_prompt=SYSTEM_PROMPT,
-        context=guidance.context_text,
-    )
-
-    localized_reply = await translator.from_english(
-        text=route_result.reply,
-        target_language=detected_language,
-    )
-
-    sources = [
-        ChatSource(title=src.title, category=src.category, verified=src.verified)
-        for src in guidance.sources
-    ]
-
-    return ChatResponse(
-        reply=localized_reply,
-        detected_language=detected_language,
-        response_language=detected_language,
-        provider=route_result.provider,
-        fallback_used=route_result.fallback_used,
-        sources=sources,
-        session_id=payload.session_id,
-    )
+    fields = await answer(payload.message, language, settings, translator, payload.context)
+    return ChatResponse(**fields, session_id=payload.session_id)
