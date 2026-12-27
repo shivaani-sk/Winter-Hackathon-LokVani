@@ -1,4 +1,4 @@
-"""Keeps uploads in memory for a short time. Nothing is written to disk.
+"""Keeps uploads in memory for a short time.
 
 Works with one server process (the normal `uvicorn app.main:app`). With several
 workers or servers, replace this file with shared storage.
@@ -8,7 +8,7 @@ import time
 import uuid
 
 TTL_SECONDS = 15 * 60
-MAX_TOTAL_BYTES = 100 * 1024 * 1024
+MAX_TOTAL_BYTES = 50 * 1024 * 1024
 
 _items: dict[str, tuple[float, bytes]] = {}
 _lock = threading.Lock()

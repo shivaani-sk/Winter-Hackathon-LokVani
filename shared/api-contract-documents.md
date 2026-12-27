@@ -1,6 +1,6 @@
 # API contract: documents, services and guidance (Person 3)
 
-Proposed text for `shared/api-contract.md`. Agree it with the team before merging.
+Chat, voice and health are in `api-contract.md`.
 
 ## Errors (all documents endpoints)
 
@@ -26,10 +26,15 @@ Messages are in English. The frontend can translate by `code`.
   "success": true,
   "services": [
     {"id": "income_certificate", "name": "Income Certificate", "department": "Revenue Department",
-     "state": "Tamil Nadu", "service_code": "REV-103", "verified": false}
+     "state": "Tamil Nadu", "service_code": "REV-103", "verified": false,
+     "intro": "Here is what you need...", "guidance": {"documents": ["..."], "steps": ["..."]},
+     "document_labels": {"photo": "Photo of the applicant"}}
   ]
 }
 ```
+
+`language` can be `en`, `ta`, `te`, `kn`, `ml`, `hi` or `bn`. Anything else returns English. The website uses `intro`,
+`guidance` and `document_labels` to redraw earlier answers when the user changes language.
 
 ## POST /api/v1/documents/upload
 
@@ -39,7 +44,7 @@ Messages are in English. The frontend can translate by `code`.
 {"success": true, "document_id": "9f0c...", "file_type": "pdf", "size_bytes": 48211, "expires_in_seconds": 900}
 ```
 
-Files stay in server memory for 15 minutes and are never written to disk by our code.
+Files stay in server memory for up to 15 minutes. Reading an image also creates a temporary file, deleted right after.
 
 ## POST /api/v1/documents/analyze
 
@@ -78,25 +83,3 @@ Response
 - `text` has Aadhaar, PAN, phone, email and other long numbers hidden. Names and addresses are still visible.
 
 Show `possible_mismatch` as something to check, never as an error or a rejection.
-
-## For Person 2
-
-In `main.py`:
-
-```python
-from app.routes import documents, services
-app.include_router(services.router)
-app.include_router(documents.router)
-```
-
-In `routes/chat.py`:
-
-```python
-from app.logic import get_guidance
-result = get_guidance("income_certificate", "ta")
-# {"guidance": {"documents": [...], "steps": [...]}, "sources": [{"title", "url"}], "verified": false, "language": "ta"}
-```
-
-- `guidance` is `null` for an unsupported intent.
-- English and Tamil are built in. Other languages return English with `"language": "en"`, so translate those.
-- Add the packages in `backend/requirements-logic.txt` to `requirements.txt`.

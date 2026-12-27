@@ -8,7 +8,7 @@ from reportlab.pdfgen import canvas
 from app.logic import compare_names, dataset, get_guidance
 from app.services import document_ai, document_store
 from app.services.document_ai import detect_document_type, find_name, mask_sensitive
-from dev_server import app
+from app.main import app
 
 client = TestClient(app)
 
@@ -62,7 +62,20 @@ def test_guidance_matches_contract():
 
 def test_unknown_intent_and_language():
     assert get_guidance("passport")["guidance"] is None
-    assert get_guidance("income_certificate", "hi")["language"] == "en"
+    assert get_guidance("income_certificate", "fr")["language"] == "en"
+
+
+@pytest.mark.parametrize("language", ["en", "ta", "te", "kn", "ml", "hi", "bn"])
+def test_every_language_is_complete(language):
+    result = get_guidance("income_certificate", language)
+    assert result["language"] == language
+    service = client.get(f"/api/v1/services?language={language}").json()["services"][0]
+    assert service["guidance"] == result["guidance"] and service["intro"] == result["intro"]
+    assert len(service["document_labels"]) == 5
+    if language != "en":
+        english = get_guidance("income_certificate", "en")["guidance"]
+        for key in ("documents", "steps"):
+            assert not set(result["guidance"][key]) & set(english[key])
 
 
 def test_verified_needs_a_signed_review():
@@ -180,6 +193,17 @@ def test_bad_uploads(data, status, code):
 def test_unreadable_files(data, status, code):
     response = analyze(data)
     assert (response.status_code, response.json()["error"]["code"]) == (status, code)
+
+
+def test_large_photo_is_shrunk_and_large_png_is_refused(monkeypatch):
+    sizes = []
+    monkeypatch.setattr(document_ai, "_ocr", lambda image: sizes.append(image.size) or "Hello there")
+    for kind in ("JPEG", "PNG"):
+        buffer = io.BytesIO()
+        Image.new("RGB", (8160, 6120), "white").save(buffer, kind)
+        status = analyze(buffer.getvalue()).status_code
+        assert status == (200 if kind == "JPEG" else 413)
+    assert max(sizes[0]) == document_ai.MAX_SIDE
 
 
 def test_missing_ocr_program(monkeypatch):
