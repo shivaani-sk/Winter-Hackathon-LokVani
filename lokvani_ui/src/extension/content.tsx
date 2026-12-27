@@ -3,8 +3,7 @@ import baseCss from "../index.css?inline";
 import appCss from "../App.css?inline";
 import widgetCss from "./widget.css?inline";
 import { setApiFetch } from "../services/api.ts";
-import FloatingWidget from "./FloatingWidget.tsx";
-
+import FloatingWidget, { loadStore } from "./FloatingWidget.tsx";
 const HOST_ID = "lokvani-floating-widget-host";
 
 interface ExtensionMessage {
@@ -106,57 +105,72 @@ if (!window.__LOKVANI_WIDGET_BOOTSTRAPPED__) {
 
   let host: HTMLDivElement | null = null;
   let root: Root | null = null;
+  let mounting = false;
+  let wanted = false;
 
-  function isMounted(): boolean {
-    return Boolean(host && document.documentElement.contains(host));
-  }
+  const setOpen = (open: boolean) => void chrome.storage.local.set({ lvOpen: open });
+  const isMounted = () => Boolean(host && document.documentElement.contains(host));
 
   function unmountWidget(notifyBackground: boolean) {
-    if (root) {
-      root.unmount();
-      root = null;
-    }
-    if (host) {
-      host.remove();
-      host = null;
-    }
-    if (notifyBackground && chrome?.runtime?.sendMessage) {
+    wanted = false;
+    root?.unmount();
+    root = null;
+    host?.remove();
+    host = null;
+    if (notifyBackground) {
       chrome.runtime.sendMessage({ type: "LOKVANI_WIDGET_CLOSED" }).catch(() => {});
     }
   }
 
-  function mountWidget() {
-    if (isMounted()) return;
+  async function mountWidget() {
+    wanted = true;
+    if (isMounted() || mounting) return;
+    mounting = true;
+    await loadStore();
+    mounting = false;
+    if (!wanted || isMounted()) return;
+
     host = document.createElement("div");
     host.id = HOST_ID;
     host.style.all = "initial";
     const shadow = host.attachShadow({ mode: "open" });
-
     const style = document.createElement("style");
     style.textContent = `${baseCss}\n${appCss}\n${widgetCss}`;
     shadow.appendChild(style);
-
     const mountPoint = document.createElement("div");
     mountPoint.className = "lv-shadow-root";
     shadow.appendChild(mountPoint);
-
     document.documentElement.appendChild(host);
+
     root = createRoot(mountPoint);
-    root.render(<FloatingWidget onClose={() => unmountWidget(true)} />);
+    root.render(
+      <FloatingWidget
+        onClose={() => {
+          unmountWidget(true);
+          setOpen(false);
+          void chrome.storage.local.remove(["lvMessages", "lvSession"]);
+        }}
+      />
+    );
   }
 
   chrome.runtime.onMessage.addListener((message: ExtensionMessage) => {
     if (!message?.type) return;
-    if (message.type === "LOKVANI_OPEN_WIDGET") {
-      mountWidget();
-    } else if (message.type === "LOKVANI_CLOSE_WIDGET") {
-      unmountWidget(false);
-    } else if (message.type === "LOKVANI_TOGGLE_WIDGET") {
-      if (isMounted()) {
-        unmountWidget(true);
-      } else {
-        mountWidget();
-      }
-    }
+    const open =
+      message.type === "LOKVANI_OPEN_WIDGET" ||
+      (message.type === "LOKVANI_TOGGLE_WIDGET" && !isMounted());
+    setOpen(open);
+    if (open) void mountWidget();
+    else unmountWidget(message.type === "LOKVANI_TOGGLE_WIDGET");
+  });
+
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "local" || !changes.lvOpen) return;
+    if (changes.lvOpen.newValue) void mountWidget();
+    else unmountWidget(false);
+  });
+
+  void chrome.storage.local.get("lvOpen").then((saved) => {
+    if (saved.lvOpen) void mountWidget();
   });
 }

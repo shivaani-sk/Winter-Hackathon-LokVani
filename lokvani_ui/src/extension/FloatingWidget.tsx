@@ -45,6 +45,59 @@ const MARGIN = 16;
 function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(val, max));
 }
+type Geom = { x: number; y: number; width: number; height: number };
+const HANDLES = ["n", "s", "e", "w", "ne", "nw", "se", "sw"];
+
+type Entry<T> = { value: T; by: string };
+const TAB = Math.random().toString(36).slice(2);
+const area = () => (typeof chrome !== "undefined" ? chrome.storage?.local : undefined);
+let cache: Record<string, unknown> = {};
+
+export async function loadStore() {
+  cache = (await area()?.get(null)) ?? {};
+}
+
+function useStored<T>(key: string, initial: T, trim: (v: T) => T = (v) => v) {
+  const [value, setValue] = useState<T>(
+    () => (cache[key] as Entry<T> | undefined)?.value ?? initial
+  );
+  const fromOtherTab = useRef(false);
+
+  useEffect(() => {
+    if (fromOtherTab.current) {
+      fromOtherTab.current = false;
+      return;
+    }
+    void area()?.set({ [key]: { value: trim(value), by: TAB } });
+  }, [key, value]);
+
+  useEffect(() => {
+    if (!area()) return;
+    function onChange(changes: Record<string, { newValue?: unknown }>, name: string) {
+      const next = changes[key]?.newValue as Entry<T> | undefined;
+      if (name !== "local" || !next || next.by === TAB) return;
+      fromOtherTab.current = true;
+      setValue(next.value);
+    }
+    chrome.storage.onChanged.addListener(onChange);
+    return () => chrome.storage.onChanged.removeListener(onChange);
+  }, [key]);
+
+  return [value, setValue] as const;
+}
+
+function fit(g: Geom, minimized: boolean): Geom {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const width = clamp(g.width, MIN_WIDTH, vw - MARGIN * 2);
+  const height = clamp(g.height, MIN_HEIGHT, vh - MARGIN * 2);
+  return {
+    width,
+    height,
+    x: clamp(g.x, MARGIN, vw - (minimized ? 220 : width) - MARGIN),
+    y: clamp(g.y, MARGIN, vh - (minimized ? 50 : height) - MARGIN),
+  };
+}
 
 function createSessionId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -70,11 +123,16 @@ export default function FloatingWidget({
   onClose,
   initialLanguage = "en",
 }: FloatingWidgetProps) {
-  const [geom, setGeom] = useState(initialGeometry);
-  const [minimized, setMinimized] = useState(false);
-  const [language, setLanguage] = useState<LanguageCode>(initialLanguage);
-  const [sessionId] = useState(createSessionId);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [savedGeom, setSavedGeom] = useStored<Geom>("lvGeom", initialGeometry());
+  const [liveGeom, setLiveGeom] = useState<Geom | null>(null);
+  const [, setViewport] = useState("");
+  const [minimized, setMinimized] = useStored("lvMinimized", false);
+  const [language, setLanguage] = useStored<LanguageCode>("lvLanguage", initialLanguage);
+  const [sessionId] = useStored("lvSession", createSessionId());
+  const [messages, setMessages] = useStored<ChatMessage[]>("lvMessages", [], (all) =>
+    all.slice(-30).map((m) => ({ ...m, audioSrc: undefined, extractedText: undefined }))
+  );
+  const geom = liveGeom ?? fit(savedGeom, minimized);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [busyLabel, setBusyLabel] = useState("Checking…");
