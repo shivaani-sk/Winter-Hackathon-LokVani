@@ -39,7 +39,7 @@ Messages are in English. The frontend can translate by `code`.
 {"success": true, "document_id": "9f0c...", "file_type": "pdf", "size_bytes": 48211, "expires_in_seconds": 900}
 ```
 
-Files stay in server memory for 15 minutes and are never written to disk by our code.
+Files stay in server memory for up to 15 minutes. Reading an image also creates a temporary file, deleted right after.
 
 ## POST /api/v1/documents/analyze
 
